@@ -1,6 +1,42 @@
-# .htaccess - Cache rules for Apache (production)
-# Use fingerprinting (filename or ?v=filemtime) for long-term caching of static assets.
+# .htaccess - Apache Konfiguration für Produktion
 
+# ──────────────────────────────────────────────────────────────
+# 1. Zugriffsschutz: data/-Verzeichnis von außen sperren
+#    JSON-Dateien (inkl. SMTP-Passwort, Tokens) dürfen NICHT
+#    direkt über HTTP abrufbar sein.
+# ──────────────────────────────────────────────────────────────
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(data|gitignore)(/.*)?$ - [F,L]
+  RewriteRule ^includes(/.*)?$ - [F,L]
+  # JSON-Dateien nirgends direkt ausliefern
+  RewriteRule \.json$ - [F,L]
+</IfModule>
+
+# ──────────────────────────────────────────────────────────────
+# 2. Includes-Verzeichnis direkt sperren (PHP-Dateien dort
+#    sind nur für interne require_once gedacht)
+# ── (via RewriteRule oben bereits abgedeckt) ─────────────────
+
+# ──────────────────────────────────────────────────────────────
+# 3. Sicherheits-HTTP-Header
+# ──────────────────────────────────────────────────────────────
+<IfModule mod_headers.c>
+  # Verhindert Clickjacking
+  Header always set X-Frame-Options "SAMEORIGIN"
+  # Verhindert MIME-Type-Sniffing
+  Header always set X-Content-Type-Options "nosniff"
+  # XSS-Schutz (ältere Browser)
+  Header always set X-XSS-Protection "1; mode=block"
+  # Referrer-Information einschränken
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# ──────────────────────────────────────────────────────────────
+# 4. Cache-Regeln für statische Assets
+#    Fingerprinting (styles.css?v=<timestamp>) verwenden, damit
+#    Browsers bei Änderungen neu laden aber lange cachen können.
+# ──────────────────────────────────────────────────────────────
 <IfModule mod_expires.c>
   ExpiresActive On
   ExpiresByType text/css "access plus 1 year"

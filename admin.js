@@ -1,37 +1,44 @@
-﻿// PlatzFrei – Admin Script
-
-// ─── Tab-Navigation ───────────────────────────────────────────────────────────
-
-document.querySelectorAll('.tab-button').forEach(btn => {
-    btn.addEventListener('click', function () {
-        activateTab(this.dataset.tab);
-    });
-});
-
-function activateTab(tabName) {
-    if (!tabName) return;
-    document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-    document.querySelector(`.tab-button[data-tab="${tabName}"]`)?.classList.add('active');
-    document.getElementById('tab-' + tabName)?.classList.add('active');
-}
+// PlatzFrei – Admin Script
+// Tab-Navigation erfolgt über URL-Parameter (?tab=...) – kein JS-Toggle nötig.
 
 // ─── Hilfsfunktionen ──────────────────────────────────────────────────────────
 
-function showStatus(elemId, msg, type = 'success') {
+const _adminStatusTimers = {};
+
+function adminShowStatus(elemId, msg, type = 'success') {
     const el = document.getElementById(elemId);
     if (!el) return;
+    if (_adminStatusTimers[elemId]) { clearTimeout(_adminStatusTimers[elemId]); delete _adminStatusTimers[elemId]; }
     el.className = 'status-message ' + type;
     el.textContent = msg;
-    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+    el.style.display = 'block';
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+    _adminStatusTimers[elemId] = setTimeout(() => adminClearStatus(elemId), (window.STATUS_TIMEOUT ?? 5) * 1000);
 }
 
-function clearStatus(elemId, delay = 3000) {
-    setTimeout(() => {
-        const el = document.getElementById(elemId);
-        if (el) { el.className = 'status-message'; el.textContent = ''; }
-    }, delay);
+function adminClearStatus(elemId) {
+    if (_adminStatusTimers[elemId]) { clearTimeout(_adminStatusTimers[elemId]); delete _adminStatusTimers[elemId]; }
+    const el = document.getElementById(elemId);
+    if (el) { el.className = 'status-message'; el.style.display = ''; el.textContent = ''; }
 }
+
+function flashAndReload(msg, type = 'success') {
+    sessionStorage.setItem('admin_flash', JSON.stringify({ msg, type }));
+    location.reload();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const raw = sessionStorage.getItem('admin_flash');
+    if (raw) {
+        sessionStorage.removeItem('admin_flash');
+        try { const { msg, type } = JSON.parse(raw); adminShowStatus('global-flash', msg, type); } catch (_) {}
+    }
+    // Auto-Hide für PHP-gerenderte Config-Erfolgsmeldung
+    const cfgMsg = document.getElementById('config-saved-msg');
+    if (cfgMsg && cfgMsg.textContent.trim()) {
+        _adminStatusTimers['config-saved-msg'] = setTimeout(() => adminClearStatus('config-saved-msg'), (window.STATUS_TIMEOUT ?? 5) * 1000);
+    }
+});
 
 async function apiPost(formData) {
     const resp = await fetch('api.php', { method: 'POST', body: formData });
@@ -51,14 +58,13 @@ document.getElementById('add-resource-form')?.addEventListener('submit', async f
     try {
         const data = await apiPost(fd);
         if (data.success) {
-            showStatus('add-resource-status', data.message, 'success');
-            setTimeout(() => location.reload(), 800);
+            flashAndReload(data.message || 'Ressource hinzugefügt', 'success');
         } else {
-            showStatus('add-resource-status', 'Fehler: ' + data.message, 'error');
+            adminShowStatus('add-resource-status', 'Fehler: ' + data.message, 'error');
             if (submitBtn) submitBtn.disabled = false;
         }
     } catch (err) {
-        showStatus('add-resource-status', 'Fehler beim Hinzufügen!', 'error');
+        adminShowStatus('add-resource-status', 'Fehler beim Hinzufügen!', 'error');
         if (submitBtn) submitBtn.disabled = false;
         console.error(err);
     }
@@ -83,16 +89,13 @@ async function deleteResource(resourceId) {
     try {
         const data = await apiPost(fd);
         if (data.success) {
-            showStatus(statusId, `Ressource "${nameVal || resourceId}" gelöscht`, 'success');
-            setTimeout(() => location.reload(), 2000);
+            flashAndReload(`Ressource "${nameVal || resourceId}" gelöscht`, 'success');
         } else {
-            showStatus(statusId, data.message || 'Fehler beim Löschen', 'error');
-            clearStatus(statusId);
+            adminShowStatus(statusId, data.message || 'Fehler beim Löschen', 'error');
             if (deleteBtn) deleteBtn.disabled = false;
         }
     } catch (err) {
-        showStatus(statusId, 'Fehler beim Löschen!', 'error');
-        clearStatus(statusId);
+        adminShowStatus(statusId, 'Fehler beim Löschen!', 'error');
         if (deleteBtn) deleteBtn.disabled = false;
         console.error(err);
     }
@@ -148,7 +151,7 @@ async function saveResourceEdit(resourceId) {
     const statusId     = 'resource-status-' + resourceId;
 
     const newName = nameInput?.value.trim() ?? '';
-    if (!newName) { showStatus(statusId, 'Name darf nicht leer sein.', 'validation'); return; }
+    if (!newName) { adminShowStatus(statusId, 'Name darf nicht leer sein.', 'validation'); return; }
 
     const fd = new FormData();
     fd.append('action', 'edit_resource');
@@ -161,8 +164,7 @@ async function saveResourceEdit(resourceId) {
     try {
         const data = await apiPost(fd);
         if (data.success) {
-            showStatus(statusId, `Ressource "${newName}" gespeichert`, 'success');
-            clearStatus(statusId);
+            adminShowStatus(statusId, `Ressource "${newName}" gespeichert`, 'success');
             // Gespeicherte Werte übernehmen
             if (nameInput)   { nameInput.value   = data.resource?.name       ?? newName;    nameInput.dataset.original = nameInput.value; }
             if (mainUserEl)  { mainUserEl.value  = data.resource?.main_user  ?? mainUserEl.value ?? ''; mainUserEl.dataset.original = mainUserEl.value; }
@@ -171,10 +173,10 @@ async function saveResourceEdit(resourceId) {
             [nameInput, mainUserEl, barrierEl, echargeEl].forEach(el => el?.setAttribute('disabled', 'disabled'));
             _toggleResourceButtons(resourceId, 'cancel');
         } else {
-            showStatus(statusId, data.message || 'Fehler beim Speichern', 'error');
+            adminShowStatus(statusId, data.message || 'Fehler beim Speichern', 'error');
         }
     } catch (err) {
-        showStatus(statusId, 'Fehler beim Speichern', 'error');
+        adminShowStatus(statusId, 'Fehler beim Speichern', 'error');
         console.error(err);
     }
 }
@@ -207,18 +209,13 @@ document.getElementById('add-user-form')?.addEventListener('submit', async funct
     try {
         const data = await apiPost(fd);
         if (data.success) {
-            showStatus('add-user-status', data.message || 'Benutzer hinzugefügt', 'success');
-            setTimeout(() => {
-                activateTab('users');
-                form.reset();
-                setTimeout(() => location.reload(), 800);
-            }, 2000);
+            flashAndReload(data.message || 'Benutzer hinzugefügt', 'success');
         } else {
-            showStatus('add-user-status', 'Fehler: ' + (data.message || ''), 'error');
+            adminShowStatus('add-user-status', 'Fehler: ' + (data.message || ''), 'error');
             if (submitBtn) submitBtn.disabled = false;
         }
     } catch (err) {
-        showStatus('add-user-status', 'Fehler beim Hinzufügen!', 'error');
+        adminShowStatus('add-user-status', 'Fehler beim Hinzufügen!', 'error');
         if (submitBtn) submitBtn.disabled = false;
         console.error(err);
     }
@@ -233,10 +230,13 @@ async function deleteUser(userId) {
     fd.append('user_id', userId);
     try {
         const data = await apiPost(fd);
-        if (data.success) location.reload();
-        else alert('Fehler beim Löschen: ' + (data.message || ''));
+        if (data.success) {
+            flashAndReload(data.message || 'Benutzer gelöscht', 'success');
+        } else {
+            adminShowStatus('user-status-' + userId, 'Fehler beim Löschen: ' + (data.message || ''), 'error');
+        }
     } catch (err) {
-        alert('Fehler beim Löschen!');
+        adminShowStatus('user-status-' + userId, 'Fehler beim Löschen!', 'error');
         console.error(err);
     }
 }
@@ -281,7 +281,7 @@ async function saveInlineEdit(userId) {
     const emailEl   = document.getElementById('user-email-input-' + userId);
     const kuerzelEl = document.getElementById('user-kuerzel-input-' + userId);
     const newName   = nameEl?.value.trim() ?? '';
-    if (!newName) { alert('Name darf nicht leer sein.'); return; }
+    if (!newName) { adminShowStatus('user-status-' + userId, 'Name darf nicht leer sein.', 'validation'); return; }
 
     const fd = new FormData();
     fd.append('action',  'edit_user');
@@ -298,11 +298,12 @@ async function saveInlineEdit(userId) {
             if (kuerzelEl) kuerzelEl.value = data.user?.kuerzel ?? kuerzelEl.value;
             [nameEl, emailEl, kuerzelEl].forEach(el => el?.setAttribute('disabled', 'disabled'));
             _toggleUserButtons(userId, 'cancel');
+            adminShowStatus('user-status-' + userId, 'Benutzer gespeichert', 'success');
         } else {
-            alert('Fehler: ' + (data.message || 'Beim Speichern'));
+            adminShowStatus('user-status-' + userId, 'Fehler: ' + (data.message || 'Beim Speichern'), 'error');
         }
     } catch (err) {
-        alert('Fehler beim Speichern');
+        adminShowStatus('user-status-' + userId, 'Fehler beim Speichern', 'error');
         console.error(err);
     }
 }
@@ -338,11 +339,12 @@ async function regenerateToken(userId) {
                 linkEl.closest('.row')?.querySelectorAll('.link-actions .btn')
                     .forEach(b => { b.dataset.link = data.link; });
             }
+            adminShowStatus('user-status-' + userId, 'Neuer Link generiert', 'success');
         } else {
-            alert('Fehler: ' + (data.message || 'Token konnte nicht generiert werden'));
+            adminShowStatus('user-status-' + userId, 'Fehler: ' + (data.message || 'Token konnte nicht generiert werden'), 'error');
         }
     } catch (err) {
-        alert('Fehler beim Neugenerieren');
+        adminShowStatus('user-status-' + userId, 'Fehler beim Neugenerieren', 'error');
         console.error(err);
     }
 }

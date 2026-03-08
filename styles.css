@@ -57,35 +57,6 @@ p { margin-top: 6px; }
     display: block;
 }
 
-/* KM Input */
-.km-input-section {
-    background: var(--background-card);
-    border-radius: 8px;
-    padding: 12px 25px;
-    box-shadow: var(--shadow);
-    margin: 12px 0px 12px 0px;
-}
-
-#km-input {
-    width: 100%;
-    padding: 12px;
-    font-size: 1.5rem;
-    text-align: center;
-    font-weight: bold;
-    border: 2px solid var(--primary-color);
-    border-radius: 6px;
-    margin: 0px 0px 12px 0px;
-    
-
-}
-
-#km-input:focus {
-    outline: none;
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
-
 /* Base button styling - sizes and colors are applied via modifier classes */
 .btn {
     border: none;
@@ -271,11 +242,6 @@ p { margin-top: 6px; }
     margin-bottom: 5px;
 }
 
-.car-km {
-    font-size: 0.85rem;
-    color: var(--text-light);
-}
-
 .car-open-start {
     margin-top: 6px;
     color: var(--important-color);
@@ -342,194 +308,6 @@ p { margin-top: 6px; }
     border: 1px solid #e0e0e0;
 }
 
-/* Last Trip */
-.last-trip {
-    background: var(--background-card);
-    border-radius: 6px;
-    padding: 12px 20px;
-    box-shadow: var(--shadow);
-    margin-bottom: 15px;
-}
-
-.last-trip h3 {
-    margin-bottom: 10px;
-    font-size: 1.1rem;
-}
-
-.last-trip p {
-    margin-bottom: 8px;
-}
-
-.last-trip .distance {
-    color: var(--success-color);
-    font-weight: 600;
-    font-size: 1.1rem;
-}
-
-.last-trip .date {
-    color: var(--text-light);
-    font-size: 0.9rem;
-}
-
-/* Trips History */
-.trips-history {
-    background: var(--background-card);
-    border-radius: 8px;
-    padding: 12px 20px;
-    box-shadow: var(--shadow);
-    margin-bottom: 15px;
-}
-
-.trips-history h3 {
-    margin-bottom: 10px;
-    font-size: 1.1rem;
-    color: var(--primary-color);
-}
-
-.trips-history .trips-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-}
-
-.trips-history .trips-table thead {
-    background: var(--background-table-head);
-}
-
-.trips-history .trips-table th {
-    padding: 2px 8px;
-    text-align: left;
-    font-weight: 600;
-    font-size: 0.85rem;
-    color: var(--text-color);
-    border-bottom: 2px solid var(--border-color);
-    background: var(--background-table-head);
-}
-
-.trips-history .trips-table th:nth-child(3) {
-    text-align: center;
-}
-
-.trips-history .trips-table th:nth-child(4) {
-    text-align: right;
-}
-
-.trips-history .trips-table td {
-    padding: 2px 8px;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.trips-history .trips-table tbody tr {
-    background: white;
-}
-
-.trips-history .trips-table tbody tr:hover {
-    background: var(--bg-color);
-}
-
-.trips-history .trips-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.trips-history .trip-date {
-    white-space: nowrap;
-}
-
-.trips-history .trip-date strong {
-    display: inline;
-    font-size: 0.9rem;
-    font-weight: 700;
-    margin-right: 6px;
-}
-
-.trips-history .trip-date span {
-    display: inline;
-    font-size: 0.75rem;
-    color: var(--text-light);
-}
-
-/* Adjust column widths so date fits on one line */
-.trips-history .trips-table td:nth-child(1),
-.trips-history .trips-table th:nth-child(1) {
-    width: 30%;
-}
-.trips-history .trips-table td:nth-child(2),
-.trips-history .trips-table th:nth-child(2) {
-    width: 30%;
-}
-.trips-history .trips-table td:nth-child(3),
-.trips-history .trips-table th:nth-child(3) {
-    width: 20%;
-}
-.trips-history .trips-table td:nth-child(4),
-.trips-history .trips-table th:nth-child(4) {
-    width: 20%;
-}
-
-.trips-history .trip-distance {
-    color: var(--text-color);
-    font-weight: 600;
-    text-align: center;
-}
-
-.trips-history .trip-km-stand {
-    color: var(--text-color);
-    text-align: right;
-    font-size: 0.85rem;
-}
-
-/* Trip Gap (nicht erfasste Fahrten) */
-.trip-gap {
-    background: var(--background-warning) !important;
-}
-
-.trip-gap:hover {
-    background: #f0dcc0 !important;
-}
-
-.trip-gap-label {
-    color: var(--important-color);
-    font-weight: 600;
-    font-style: italic;
-}
-
-.trip-gap .trip-distance {
-    color: var(--important-color);
-}
-
-.trip-gap .trip-km-stand {
-    color: var(--text-color);
-    font-weight: 500;
-}
-
-/* Small gap-correction button uses generic btn classes (see .btn--critical + .btn--small) */
-
-
-/* Inline correction box shown inside a gap row */
-.gap-correction-box {
-    background: var(--background-warning);
-    border: 1px solid #ffd1a8;
-    padding: 8px;
-    border-radius: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    align-items: flex-start;
-}
-.gap-correction-box .corr-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-}
-
-/* Disabled state handled by .btn:disabled */
-.gap-correction-box input[type="number"] {
-    width: 110px;
-    padding: 6px;
-    border: 1px solid #e0c7a3;
-    border-radius: 2px;
-}
-
 /* Utility classes to replace inline styles in markup/js */
 .text-left { text-align: left; }
 .text-center { text-align: center; }
@@ -555,8 +333,10 @@ p { margin-top: 6px; }
     margin-bottom: 8px;
 }
 
-/* Week-costs specific table styling: only table cells have white background */
-/* Week-costs: stack heading, subtitle and table vertically */
+/* Week-costs: wrapper ohne eigenes Styling, jede Box ist ein admin-item */
+#week-costs {
+    margin-top: 12px;
+}
 #week-costs .admin-item {
     display: block;
     padding: 12px;
@@ -576,6 +356,10 @@ p { margin-top: 6px; }
 #week-costs .booking-table th,
 #week-costs .booking-table td {
     background: #ffffff;
+}
+#week-costs .booking-table tr.costs-total-row td {
+    font-weight: 700;
+    border-top: 1px solid var(--border-color, #ccc);
 }
 
 .admin-item .user-info {
@@ -796,6 +580,13 @@ body.migrate-page pre { background: #f8fafc; padding: 15px; border-radius: 5px; 
     font-size: 0.95rem;
     font-weight: 500;
     transition: all 0.2s;
+    /* Unterstützt <a>-Tags als Tab-Buttons (URL-basiertes Tab-Switching) */
+    text-decoration: none;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
 }
 
 .tab-button:hover {
@@ -1100,6 +891,31 @@ body.migrate-page pre { background: #f8fafc; padding: 15px; border-radius: 5px; 
 
 /* main parking row highlight */
 .booking-table tr.main-row td:first-child { font-weight: 700; }
+
+/* Stats-Tab Boxen */
+#stats-boxes .admin-item {
+    display: block;
+    padding: 12px;
+    margin-top: 12px;
+}
+#stats-boxes .admin-item h3 {
+    margin: 0 0 8px 0;
+    font-size: 1.05rem;
+}
+#stats-boxes .booking-table {
+    width: 100%;
+    margin-top: 4px;
+}
+#stats-boxes .booking-table th,
+#stats-boxes .booking-table td {
+    background: #ffffff;
+}
+.helden-spruch {
+    margin-top: 10px;
+    font-style: italic;
+    color: #555;
+    font-size: 0.95rem;
+}
 
 
 /* Touch-friendly */

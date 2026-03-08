@@ -6,8 +6,38 @@ header('Content-Type: application/json');
 
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
 
+// Admin-Authentifizierung: alle Verwaltungsaktionen erfordern eine aktive Admin-Session
+$adminActions = ['add_resource', 'delete_resource', 'edit_resource', 'add_user', 'delete_user', 'edit_user', 'regenerate_token', 'get_bookings_admin'];
+if (in_array($action, $adminActions, true) && !checkAdmin()) {
+    echo json_encode(['success' => false, 'message' => 'Nicht autorisiert']);
+    exit;
+}
 
-// Ressource hinzufügen
+// Admin-Buchungsabruf (kein Token nötig)
+if ($action === 'get_bookings_admin') {
+    $weekStart = isset($_POST['weekStart']) ? (int)$_POST['weekStart'] : null;
+    if (!$weekStart) { echo json_encode(['success' => false, 'message' => 'Ungültiger Wochen-Parameter']); exit; }
+    if ($weekStart > 200000000000) $weekStart = intval($weekStart / 1000);
+    $dt = new DateTime('@' . $weekStart);
+    try { $dt->setTimezone(new DateTimeZone(date_default_timezone_get())); } catch (Exception $e) {}
+    $weekNum = $dt->format('W');
+    $year    = $dt->format('o');
+    $dir     = DATA_DIR . 'bookings/';
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    $file = $dir . $year . '-KW' . $weekNum . '.json';
+    $resources = loadJSON(RESOURCES_FILE);
+    $bookings  = [];
+    foreach ($resources as $r) { $bookings[strval($r['id'])] = array_fill(0, 7, null); }
+    if (file_exists($file)) {
+        $stored = json_decode(file_get_contents($file), true);
+        if (is_array($stored)) { foreach ($stored as $k => $v) $bookings[strval($k)] = $v; }
+    }
+    echo json_encode(['success' => true, 'bookings' => $bookings]);
+    exit;
+}
+
+
+
 if ($action === 'add_resource') {
     $name = $_POST['name'] ?? '';
 
@@ -105,7 +135,7 @@ if ($action === 'add_user') {
     $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'];
     $path = dirname($_SERVER['PHP_SELF']);
-    $userLink = $protocol . '://' . $host . rtrim($path, '/') . '/drive.php?token=' . $newUser['token'];
+    $userLink = $protocol . '://' . $host . rtrim($path, '/') . '/book.php?token=' . $newUser['token'];
 
     echo json_encode([
         'success' => true,
@@ -220,7 +250,7 @@ if ($action === 'regenerate_token') {
     $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'];
     $path = dirname($_SERVER['PHP_SELF']);
-    $userLink = $protocol . '://' . $host . rtrim($path, '/') . '/drive.php?token=' . $updatedUser['token'];
+    $userLink = $protocol . '://' . $host . rtrim($path, '/') . '/book.php?token=' . $updatedUser['token'];
 
     echo json_encode(['success' => true, 'user' => $updatedUser, 'link' => $userLink, 'message' => 'Token neu generiert']);
     exit;
@@ -231,10 +261,29 @@ if ($action === 'regenerate_token') {
 
 // Get bookings for a given week
 if ($action === 'get_bookings') {
-    $weekStart = isset($_GET['weekStart']) ? (int)$_GET['weekStart'] : null;
+    // weekStart und token kommen jetzt per POST; GET-Fallback für Rückwärtskompatibilität
+    $weekStart = isset($_POST['weekStart']) ? (int)$_POST['weekStart']
+               : (isset($_GET['weekStart']) ? (int)$_GET['weekStart'] : null);
+    $token = isset($_POST['token']) ? trim($_POST['token']) : (isset($_GET['token']) ? trim($_GET['token']) : '');
+
     if (!$weekStart) {
         echo json_encode(['success' => false, 'message' => 'Ungültiger Wochen-Parameter']); exit;
     }
+
+    // Token gegen users.json validieren (öffentliche Buchungsdaten nur für bekannte Nutzer)
+    $users = loadJSON(USERS_FILE);
+    $validToken = false;
+    foreach ($users as $u) {
+        if (isset($u['token']) && $token !== '' && hash_equals($u['token'], $token)) {
+            $validToken = true;
+            break;
+        }
+    }
+    if (!$validToken) {
+        echo json_encode(['success' => false, 'message' => 'Ungültiger Token']); exit;
+    }
+
+
     // normalize to seconds
     if ($weekStart > 200000000000) $weekStart = intval($weekStart / 1000);
     $dt = new DateTime('@' . $weekStart);
@@ -280,29 +329,18 @@ if ($action === 'set_booking') {
     foreach ($users as $u) { if (isset($u['token']) && $u['token'] === $token) { $userId = $u['id']; $userName = $u['name']; break; } }
     if ($userId === null) { echo json_encode(['success' => false, 'message' => 'Ungültiger Token']); exit; }
 
-    $dt = new DateTime('@' . $weekStart);
-    // Interpret timestamp in server/local timezone so ISO week matches local dates
-    try { $dt->setTimezone(new DateTimeZone(date_default_timezone_get())); } catch (Exception $e) {}
-    $weekNum = $dt->format('W');
-    $year = $dt->format('o');
-    $dir = DATA_DIR . 'bookings/';
-    if (!is_dir($dir)) @mkdir($dir, 0755, true);
-    $file = $dir . $year . '-KW' . $weekNum . '.json';
-
     // Ressource validieren
     $resources = loadJSON(RESOURCES_FILE);
     $resource = null;
     foreach ($resources as $r) { if (strval($r['id']) === strval($parkId)) { $resource = $r; break; } }
     if (!$resource) { echo json_encode(['success' => false, 'message' => 'Ressource nicht gefunden']); exit; }
 
-    // Datei lesen und sperren
-    if (!file_exists($file)) file_put_contents($file, json_encode([]));
-    $fp = fopen($file, 'c+'); if (!$fp) { echo json_encode(['success' => false, 'message' => 'Zugriffsfehler']); exit; }
-    if (!flock($fp, LOCK_EX)) { fclose($fp); echo json_encode(['success' => false, 'message' => 'Fehler beim Sperren']); exit; }
-    rewind($fp); $contents = stream_get_contents($fp); $data = json_decode($contents, true) ?: [];
-
-    // Struktur für alle Ressourcen sicherstellen
-    foreach ($resources as $r) { $k = strval($r['id']); if (!isset($data[$k]) || !is_array($data[$k])) $data[$k] = array_fill(0, 7, null); }
+    // Buchungsdatei öffnen und exklusiv sperren
+    $file   = getBookingFilePath($weekStart);
+    $locked = openBookingFileExclusive($file, $resources);
+    if (!$locked) { echo json_encode(['success' => false, 'message' => 'Zugriffsfehler']); exit; }
+    $fp   = $locked['fp'];
+    $data = $locked['data'];
 
     // optional: removal request
     $remove = isset($_POST['remove']) && ( $_POST['remove'] === '1' || strtolower($_POST['remove']) === 'true' );
@@ -372,24 +410,12 @@ if ($action === 'reclaim_booking') {
         echo json_encode(['success' => false, 'message' => 'Kein Hauptnutzer dieses Parkplatzes']); exit;
     }
 
-    $dt = new DateTime('@' . $weekStart);
-    try { $dt->setTimezone(new DateTimeZone(date_default_timezone_get())); } catch (Exception $e) {}
-    $weekNum = $dt->format('W');
-    $year    = $dt->format('o');
-    $dir     = DATA_DIR . 'bookings/';
-    if (!is_dir($dir)) @mkdir($dir, 0755, true);
-    $file = $dir . $year . '-KW' . $weekNum . '.json';
-
-    if (!file_exists($file)) file_put_contents($file, json_encode([]));
-    $fp = fopen($file, 'c+');
-    if (!$fp) { echo json_encode(['success' => false, 'message' => 'Zugriffsfehler']); exit; }
-    if (!flock($fp, LOCK_EX)) { fclose($fp); echo json_encode(['success' => false, 'message' => 'Sperr-Fehler']); exit; }
-    rewind($fp);
-    $data = json_decode(stream_get_contents($fp), true) ?: [];
-    foreach ($resources as $r) {
-        $k = strval($r['id']);
-        if (!isset($data[$k]) || !is_array($data[$k])) $data[$k] = array_fill(0, 7, null);
-    }
+    // Buchungsdatei öffnen und exklusiv sperren
+    $file   = getBookingFilePath($weekStart);
+    $locked = openBookingFileExclusive($file, $resources);
+    if (!$locked) { echo json_encode(['success' => false, 'message' => 'Zugriffsfehler']); exit; }
+    $fp   = $locked['fp'];
+    $data = $locked['data'];
 
     $squatter = $data[$parkId][$dayIdx] ?? null;
     if ($squatter === null) {

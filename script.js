@@ -1,13 +1,4 @@
 // PlatzFrei - User Script
-let selectedCar = null;
-let selectedCarElement = null;
-let pendingEndKm = null;
-let pendingDistance = null;
-let pendingStartKm = null;
-let pendingActionType = null;
-let pendingActionKm = null;
-let selectedCarWasAuto = true; // true = last selection was automatic, false = user clicked
-let pendingStartWasCorrection = false;
 const statusMessageTimeouts = {};
 
 function getStatusElement(targetId = 'status-message') {
@@ -57,8 +48,3 @@ function showStatus(message, type, autoHideMs = 5000, targetId = 'status-message
         }, autoHideMs);
     }
 }
-
-// Fokus auf KM-Eingabe beim Laden
-window.addEventListener('load', () => {
-    document.getElementById('km-input')?.focus();
-});

@@ -5,7 +5,6 @@
 /gitignore/
 /lib/phpmailer/*
 
-
 # PHP temporäre Dateien
 *.log
 *.tmp

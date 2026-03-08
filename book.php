@@ -6,17 +6,52 @@ header('Cache-Control: no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 header('Expires: 0');
 
-// Token prüfen
-$token = $_GET['token'] ?? '';
+// Auth: Token-Exchange → Session-Cookie
+// Erster Aufruf mit ?token= aus der E-Mail: Token validieren, Session anlegen, Redirect (Token
+// verschwindet dabei aus der URL und taucht nicht mehr in Logs/History auf).
+// Folgeaufrufe: Session prüfen – kein Token in der URL nötig.
 $users = loadJSON(USERS_FILE);
 $currentUser = null;
-foreach ($users as $user) {
-    if (isset($user['token']) && $user['token'] === $token) { $currentUser = $user; break; }
+$urlToken = isset($_GET['token']) ? trim($_GET['token']) : '';
+
+if ($urlToken !== '') {
+    // Token aus URL validieren (timing-safe)
+    foreach ($users as $user) {
+        if (isset($user['token']) && hash_equals($user['token'], $urlToken)) {
+            $currentUser = $user;
+            break;
+        }
+    }
+    if ($currentUser) {
+        // Session anlegen, Session-ID erneuern (verhindert Session-Fixation)
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = $currentUser['id'];
+        // Redirect ohne Token in der URL
+        header('Location: book.php');
+        exit;
+    }
+    // Ungültiger Token
+    header('Location: index.html');
+    exit;
+}
+
+// Kein Token in URL → bestehende Session prüfen
+$sessionUserId = $_SESSION['user_id'] ?? null;
+if ($sessionUserId !== null) {
+    foreach ($users as $user) {
+        if (isset($user['id']) && $user['id'] === $sessionUserId) {
+            $currentUser = $user;
+            break;
+        }
+    }
 }
 if (!$currentUser) {
     header('Location: index.html');
     exit;
 }
+
+// Token für API-Calls aus dem Nutzerdatensatz lesen (nicht aus der URL)
+$token = $currentUser['token'];
 
 $resources = loadJSON(RESOURCES_FILE);
 // Ressourcen (Parkplätze) nach Name sortieren
@@ -39,6 +74,8 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>PlatzFrei - <?= htmlspecialchars($currentUser['name']) ?></title>
     <link rel="stylesheet" href="styles.css?v=<?= filemtime(__DIR__ . '/styles.css') ?>">
+    <link rel="icon" type="image/png" sizes="192x192" href="android-icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 </head>
 <body>
     <div class="container">
@@ -74,7 +111,7 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 <tbody id="booking-tbody"></tbody>
             </table>
         </div>
-        <div id="week-costs" class="admin-item"></div>
+        <div id="week-costs"></div>
 
     </div>
 
@@ -130,7 +167,7 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
             // fetch bookings for this week from server
             let bookings = {};
             try {
-                const resp = await fetch('api.php?action=get_bookings&weekStart=' + Math.floor(weekStart) + '&token=' + encodeURIComponent(token));
+                const resp = await fetch('api.php', { method: 'POST', body: new URLSearchParams({ action: 'get_bookings', weekStart: Math.floor(weekStart), token: token }) });
                 const jd = await resp.json();
                 if (jd.success) bookings = jd.bookings || {};
             } catch (e) { console.error('booking fetch', e); }
@@ -212,14 +249,14 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                                     label = parts.map(pn => pn[0]).join('').slice(0,2).toUpperCase();
                                 }
                             } else {
-                                label = String(occupier);
+                                label = '?';
                             }
                             td.textContent = label;
                             if (occUser && occUser.name) td.title = occUser.name;
                             // Hauptnutzer kann eigenen belegten Platz per Klick zurückfordern
                             if (isMain) {
                                 td.style.cursor = 'pointer';
-                                td.title = (occUser && occUser.name ? occUser.name : label) + ' – Klick zum Zurückfordern';
+                                td.title = (occUser && occUser.name ? occUser.name : 'Unbekannter Nutzer') + ' – Klick zum Zurückfordern';
                                 td.addEventListener('click', () => reclaimSlot(p.id, idx));
                             }
                         }
@@ -311,7 +348,6 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 }
                 const box = document.createElement('div'); box.className = 'admin-item';
                 const h = document.createElement('h3'); h.textContent = 'Fällige Zahlungen'; box.appendChild(h);
-                const subtitle = document.createElement('div'); subtitle.className = 'box-subtitle'; subtitle.textContent = 'Gesamt: ' + formatMoney(grand); box.appendChild(subtitle);
 
                 const tbl = document.createElement('table'); tbl.className = 'booking-table';
                 const thead = document.createElement('thead');
@@ -331,9 +367,8 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                         tb.appendChild(tr);
                     }
                 }
-                const ftr = document.createElement('tr');
-                const tdEmpty = document.createElement('td'); tdEmpty.colSpan = 2; tdEmpty.textContent = 'Gesamt'; ftr.appendChild(tdEmpty);
-                const tdEmpty2 = document.createElement('td'); tdEmpty2.textContent = ''; ftr.appendChild(tdEmpty2);
+                const ftr = document.createElement('tr'); ftr.className = 'costs-total-row';
+                const tdEmpty = document.createElement('td'); tdEmpty.colSpan = 3; tdEmpty.textContent = 'Gesamt'; tdEmpty.style.textAlign = 'right'; ftr.appendChild(tdEmpty);
                 const tdGrand = document.createElement('td'); tdGrand.textContent = formatMoney(grand); ftr.appendChild(tdGrand);
                 tb.appendChild(ftr);
                 tbl.appendChild(tb);
@@ -353,7 +388,6 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 const box2 = document.createElement('div'); box2.className = 'admin-item';
                 const h2 = document.createElement('h3'); h2.textContent = 'Einnahmen'; box2.appendChild(h2);
 
-
                 const tbl2 = document.createElement('table'); tbl2.className = 'booking-table';
                 const thead2 = document.createElement('thead');
                 const htr2 = document.createElement('tr'); ['Nutzer','Parkplatz','Buchungen','Betrag'].forEach(hd => { const th = document.createElement('th'); th.textContent = hd; htr2.appendChild(th); });
@@ -372,9 +406,8 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                         tb2.appendChild(tr);
                     }
                 }
-                const ftr2 = document.createElement('tr');
-                const tdEmptyA = document.createElement('td'); tdEmptyA.colSpan = 2; tdEmptyA.textContent = 'Gesamt'; ftr2.appendChild(tdEmptyA);
-                const tdEmptyB = document.createElement('td'); tdEmptyB.textContent = ''; ftr2.appendChild(tdEmptyB);
+                const ftr2 = document.createElement('tr'); ftr2.className = 'costs-total-row';
+                const tdEmptyA = document.createElement('td'); tdEmptyA.colSpan = 3; tdEmptyA.textContent = 'Gesamt'; tdEmptyA.style.textAlign = 'right'; ftr2.appendChild(tdEmptyA);
                 const tdGrand2 = document.createElement('td'); tdGrand2.textContent = formatMoney(grand2); ftr2.appendChild(tdGrand2);
                 tb2.appendChild(ftr2);
                 tbl2.appendChild(tb2);
@@ -416,7 +449,7 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
 
         async function fetchBookingsForWeek(weekStartMs) {
             try {
-                const resp = await fetch('api.php?action=get_bookings&weekStart=' + Math.floor(weekStartMs) + '&token=' + encodeURIComponent(token));
+                const resp = await fetch('api.php', { method: 'POST', body: new URLSearchParams({ action: 'get_bookings', weekStart: Math.floor(weekStartMs), token: token }) });
                 const jd = await resp.json();
                 if (jd && jd.success) return jd.bookings || {};
             } catch (e) { console.error('fetchBookingsForWeek', e); }
