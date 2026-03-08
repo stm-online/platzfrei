@@ -1,0 +1,21 @@
+# Datenverzeichnisse
+/data/*.json
+/uploads/*
+!uploads/.gitkeep
+/gitignore/
+/lib/phpmailer/*
+
+
+# PHP temporäre Dateien
+*.log
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# System
+.DS_Store
+Thumbs.db

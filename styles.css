@@ -1,0 +1,1217 @@
+@import url('colors.css');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: system-ui, sans-serif;
+    background: var(--bg-color);
+    color: var(--text-color);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+}
+
+h1 {
+    font-size: 2rem;
+    margin-bottom: 5px;
+    color: var(--primary-color);
+}
+
+h2 {
+    font-size: 1.5rem;
+    margin-bottom: 5px;
+    color: var(--primary-color);
+}
+
+ul {
+    padding-left: 24px; 
+    list-style-type: square; 
+    list-style-position: outside;
+}
+ul li { margin-top: 6px; }
+
+p { margin-top: 6px; }
+
+
+.container {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 30px;
+    position: relative;
+}
+
+.header-logo {
+    width: 100%;
+    height: auto;
+    margin: 0 auto 15px;
+    display: block;
+}
+
+/* KM Input */
+.km-input-section {
+    background: var(--background-card);
+    border-radius: 8px;
+    padding: 12px 25px;
+    box-shadow: var(--shadow);
+    margin: 12px 0px 12px 0px;
+}
+
+#km-input {
+    width: 100%;
+    padding: 12px;
+    font-size: 1.5rem;
+    text-align: center;
+    font-weight: bold;
+    border: 2px solid var(--primary-color);
+    border-radius: 6px;
+    margin: 0px 0px 12px 0px;
+    
+
+}
+
+#km-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+
+/* Base button styling - sizes and colors are applied via modifier classes */
+.btn {
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    color: var(--color-primary);
+    box-shadow: var(--shadow);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+.btn--primary {
+    background: var(--background-primary);
+}
+.btn--secondary {
+    background: var(--background-secondary);
+}
+.btn--critical {
+    background: var(--background-critical);
+}
+
+.btn--normal {
+    padding: 12px 24px;
+    border-radius: 6px;
+    font-size: 1.1rem;
+    font-weight: 400;
+}
+/* Small inline note inside buttons: small font and primary color */
+.btn .btn-note {
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--primary-color);
+    margin-top: 4px;
+    font-weight: 500;
+}
+/* Make quick-book buttons stack their content vertically so <br> works */
+.quick-book-actions .btn {
+    display: inline-flex; /* keep inline behavior */
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.btn--small {
+    padding: 4px 8px;
+    border-radius: 2px;
+}
+
+.btn--appcontrol {
+    background: var(--background-appcontrol);
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+
+.btn:hover {
+    filter: brightness(0.8);
+}
+
+/* Inactive / disabled buttons */
+.btn:disabled,
+.btn.disabled {
+    background: var(--background-disabled) !important;
+    cursor: default;
+    opacity: 1;
+    box-shadow: none;
+}
+
+/* Disabled controls: use :disabled and .disabled for consistency */
+:disabled,
+.disabled {
+    color: var(--color-disabled) !important;
+}
+
+/* Action buttons: Start / Ende nebeneinander, jeweils volle Breite der Box (gleiche Breite) */
+.action-buttons {
+    display: flex;
+    gap: 12px;
+    flex-wrap: nowrap;
+}
+.action-buttons .btn {
+    flex: 1 1 0;
+    min-width: 0; /* verhindert Überlauf von Inline-Elementen */
+}
+
+/* Car Selection */
+.car-selection {
+    background: var(--background-card);
+    border-radius: 6px;
+    padding: 15px 25px;
+    box-shadow: var(--shadow);
+    margin: 12px 0px 12px 0px;
+}
+
+.car-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+}
+
+.car-item {
+    background: var(--bg-color);
+    border: 3px solid transparent;
+    border-radius: 6px;
+    padding: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+}
+
+.car-item:hover, .car-item:active {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+}
+
+.car-item.selected {
+    border-color: var(--primary-color);
+    background: white;
+}
+
+.car-item img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 2px;
+    margin: 12px 0px 12px 0px;
+}
+
+.car-placeholder {
+    width: 100%;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    background: white;
+    border-radius: 2px;
+    margin-bottom: 12px;
+}
+
+/* Booking table: highlight main row with a 2px primary-colored frame */
+.booking-table { border-collapse: separate; border-spacing: 0; }
+.booking-table tr.main-row td {
+    border-top: 2px solid var(--primary-color);
+    border-bottom: 2px solid var(--primary-color);
+}
+.booking-table tr.main-row td:first-child {
+    border-left: 2px solid var(--primary-color);
+    border-radius: 6px 0 0 6px;
+}
+.booking-table tr.main-row td:last-child {
+    border-right: 2px solid var(--primary-color);
+    border-radius: 0 6px 6px 0;
+}
+
+/* Slot-Zustände: mine = eigene Buchung, occupied = fremd belegt, free = frei buchbar */
+.booking-table td.mine {
+    background: var(--primary-color, #1e3a8a);
+    color: #ffffff;
+    font-weight: 700;
+    text-align: center;
+}
+.booking-table td.mine input.slot-cb {
+    accent-color: #ffffff;
+    box-shadow: none;
+}
+
+.booking-table td.occupied {
+    background: #f97316;   /* orange */
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.booking-table td.free {
+    background: #c8e6c9;   /* pastell-grün */
+    color: #1a3a1a;
+}
+
+.car-name {
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.car-km {
+    font-size: 0.85rem;
+    color: var(--text-light);
+}
+
+.car-open-start {
+    margin-top: 6px;
+    color: var(--important-color);
+    font-weight: 600;
+    font-style: italic;
+    font-size: 0.85rem;
+}
+
+/* Bestätigungs-Dialog: standardmäßig versteckt, sichtbar wenn .active */
+.confirmation-section {
+    display: none;
+    margin: 12px 0px 12px 0px;
+}
+.confirmation-section.active {
+    display: block;
+}
+
+/* Status Message */
+.status-message {
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin: 12px 0px 12px 0px;
+    text-align: center;
+    font-weight: 600;
+    display: none;
+}
+
+.status-message.success {
+    border: 1px solid var(--success-color);
+    background: #d4e4dd;
+    color: var(--success-color);
+    display: block;
+}
+
+.status-message.validation {
+    border: 1px solid var(--important-color);
+    background: var(--background-warning);
+    color: var(--important-color);
+    display: block;
+}
+
+.status-message.error {
+    border: 1px solid var(--danger-color);
+    background: var(--background-warning);
+    color: var(--danger-color);
+    display: block;
+}
+
+/* Initial trip row: greyed appearance */
+.trip-initial {
+    background: #f5f5f5;
+    color: #6b6b6b;
+}
+
+/* Badge for initial trip label */
+.initial-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 6px;
+    font-size: 0.75rem;
+    color: #6b6b6b;
+    background: #efefef;
+    border-radius: 2px;
+    border: 1px solid #e0e0e0;
+}
+
+/* Last Trip */
+.last-trip {
+    background: var(--background-card);
+    border-radius: 6px;
+    padding: 12px 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 15px;
+}
+
+.last-trip h3 {
+    margin-bottom: 10px;
+    font-size: 1.1rem;
+}
+
+.last-trip p {
+    margin-bottom: 8px;
+}
+
+.last-trip .distance {
+    color: var(--success-color);
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.last-trip .date {
+    color: var(--text-light);
+    font-size: 0.9rem;
+}
+
+/* Trips History */
+.trips-history {
+    background: var(--background-card);
+    border-radius: 8px;
+    padding: 12px 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 15px;
+}
+
+.trips-history h3 {
+    margin-bottom: 10px;
+    font-size: 1.1rem;
+    color: var(--primary-color);
+}
+
+.trips-history .trips-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.trips-history .trips-table thead {
+    background: var(--background-table-head);
+}
+
+.trips-history .trips-table th {
+    padding: 2px 8px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--text-color);
+    border-bottom: 2px solid var(--border-color);
+    background: var(--background-table-head);
+}
+
+.trips-history .trips-table th:nth-child(3) {
+    text-align: center;
+}
+
+.trips-history .trips-table th:nth-child(4) {
+    text-align: right;
+}
+
+.trips-history .trips-table td {
+    padding: 2px 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.trips-history .trips-table tbody tr {
+    background: white;
+}
+
+.trips-history .trips-table tbody tr:hover {
+    background: var(--bg-color);
+}
+
+.trips-history .trips-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.trips-history .trip-date {
+    white-space: nowrap;
+}
+
+.trips-history .trip-date strong {
+    display: inline;
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-right: 6px;
+}
+
+.trips-history .trip-date span {
+    display: inline;
+    font-size: 0.75rem;
+    color: var(--text-light);
+}
+
+/* Adjust column widths so date fits on one line */
+.trips-history .trips-table td:nth-child(1),
+.trips-history .trips-table th:nth-child(1) {
+    width: 30%;
+}
+.trips-history .trips-table td:nth-child(2),
+.trips-history .trips-table th:nth-child(2) {
+    width: 30%;
+}
+.trips-history .trips-table td:nth-child(3),
+.trips-history .trips-table th:nth-child(3) {
+    width: 20%;
+}
+.trips-history .trips-table td:nth-child(4),
+.trips-history .trips-table th:nth-child(4) {
+    width: 20%;
+}
+
+.trips-history .trip-distance {
+    color: var(--text-color);
+    font-weight: 600;
+    text-align: center;
+}
+
+.trips-history .trip-km-stand {
+    color: var(--text-color);
+    text-align: right;
+    font-size: 0.85rem;
+}
+
+/* Trip Gap (nicht erfasste Fahrten) */
+.trip-gap {
+    background: var(--background-warning) !important;
+}
+
+.trip-gap:hover {
+    background: #f0dcc0 !important;
+}
+
+.trip-gap-label {
+    color: var(--important-color);
+    font-weight: 600;
+    font-style: italic;
+}
+
+.trip-gap .trip-distance {
+    color: var(--important-color);
+}
+
+.trip-gap .trip-km-stand {
+    color: var(--text-color);
+    font-weight: 500;
+}
+
+/* Small gap-correction button uses generic btn classes (see .btn--critical + .btn--small) */
+
+
+/* Inline correction box shown inside a gap row */
+.gap-correction-box {
+    background: var(--background-warning);
+    border: 1px solid #ffd1a8;
+    padding: 8px;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+}
+.gap-correction-box .corr-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+/* Disabled state handled by .btn:disabled */
+.gap-correction-box input[type="number"] {
+    width: 110px;
+    padding: 6px;
+    border: 1px solid #e0c7a3;
+    border-radius: 2px;
+}
+
+/* Utility classes to replace inline styles in markup/js */
+.text-left { text-align: left; }
+.text-center { text-align: center; }
+.hidden { display: none !important; }
+
+/* Admin item layout (replaces admin-user-item / admin-car-item) */
+.admin-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--background-card);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+}
+
+/* Subtitle inside boxes (one-liner under the heading) */
+.admin-item .box-subtitle {
+    width: 100%;
+    color: var(--text-light);
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+}
+
+/* Week-costs specific table styling: only table cells have white background */
+/* Week-costs: stack heading, subtitle and table vertically */
+#week-costs .admin-item {
+    display: block;
+    padding: 12px;
+}
+#week-costs .admin-item h3 {
+    margin: 0 0 6px 0;
+    font-size: 1.05rem;
+}
+#week-costs .admin-item .box-subtitle {
+    margin-bottom: 8px;
+}
+#week-costs .booking-table {
+    background: transparent;
+    width: 100%;
+    margin-top: 6px;
+}
+#week-costs .booking-table th,
+#week-costs .booking-table td {
+    background: #ffffff;
+}
+
+.admin-item .user-info {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.user-name-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+.user-name { font-weight: 700; text-align: left; }
+.text-input , .text-input-bold {
+    font-size: 0.9rem;
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    padding: 2px 8px;
+    border-radius: 6px;
+    line-height: 1.1;
+    color: inherit;
+    font-family: inherit;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.text-input-bold {
+    font-weight: 700;
+}
+
+/* Larger input variant for add-forms */
+.text-input-big {
+    font-size: 1.2rem;
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    padding: 2px 8px;
+    border-radius: 6px;
+    line-height: 1.1;
+    color: inherit;
+    font-family: inherit;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Car inputs should match user input styling */
+.admin-item .row .box .car-km-input {
+    border: none;
+    background: #ffffff;
+    padding: 0;
+    height: auto;
+}
+
+.user-controls { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.user-controls .btn { padding: 6px 8px; }
+
+/* inactive save looks disabled but visible */
+.btn[data-action="save"] { opacity: 0.45; pointer-events: none; }
+.btn[data-action="save"].active { opacity: 1; pointer-events: auto; }
+/* small visual tweak for cancel button: none (uses standard button classes) */
+
+/* Correction message and debug styles (used by trips-paging.js) */
+.corr-msg {  font-weight: 600; color: var(--important-color); }
+.msg-success { color: var(--success-color); }
+.msg-warning { color: var(--danger-color); }
+.debug-bounds { font-size: 12px; color: #666; margin-top: 6px; }
+
+/* Link-style button used on migrate page */
+.btn-link {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 10px 20px;
+    background: var(--background-primary);
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+}
+
+
+/* Migrate page specific scoping */
+body.migrate-page { font-family: monospace; padding: 20px; background: #f0f0f0; }
+body.migrate-page .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; }
+body.migrate-page h1 { color: #2563eb; }
+body.migrate-page .success { color: #16a34a; }
+body.migrate-page .info { color: #64748b; }
+body.migrate-page .error { color: #dc2626; }
+body.migrate-page pre { background: #f8fafc; padding: 15px; border-radius: 5px; }
+
+
+/* Car Tabs */
+.car-tabs {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 0;
+    border-bottom: 2px solid var(--border-color);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.car-tab {
+    padding: 6px 20px;
+    background: var(--bg-color);
+    border: 1px solid transparent;
+    border-bottom: 3px solid transparent;
+    border-radius: 2px 2px 0 0;
+    color: var(--text-color);
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-family: inherit;
+    margin-bottom: -2px;
+}
+
+.car-tab:hover {
+    background: #5a7a6a;
+    color: white;
+}
+
+.car-tab.active {
+    background: #5a7a6a;
+    color: white;
+    border-bottom-color: #5a7a6a;
+    font-weight: 600;
+}
+
+.car-tab-contents {
+    position: relative;
+}
+
+.car-tab-content {
+    display: none;
+}
+
+.car-tab-content.active {
+    display: block;
+}
+
+/* Pagination */
+.pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border-color);
+    gap: 10px;
+}
+
+.page-btn { /* removed — use `.btn` + modifiers for pagination */ }
+
+.page-info {
+    color: var(--text-light);
+    font-size: 0.9rem;
+    text-align: center;
+    flex: 1;
+}
+
+/* Admin */
+/* `.admin-link` removed — use existing nav/button styles */
+
+/* Login Form */
+.login-form {
+    background: var(--background-card);
+    border-radius: 8px;
+    padding: 30px;
+    box-shadow: var(--shadow);
+}
+
+/* Make login form buttons span the full width like add-form buttons */
+.login-form .btn {
+    width: 100%;
+}
+
+.login-form input {
+    width: 100%;
+    padding: 15px;
+    font-size: 1rem;
+    border: 2px solid var(--border-color);
+    border-radius: 2px;
+    margin-bottom: 15px;
+}
+
+.login-form .error {
+    background: #f5e6d3;
+    color: var(--danger-color);
+    padding: 12px;
+    border-radius: 2px;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.login-form .error {
+    background: #f5e6d3;
+    color: var(--danger-color);
+    padding: 12px;
+    border-radius: 2px;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+/* Tabs */
+.tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    background: var(--background-card);
+    border-radius: 6px;
+    padding: 8px;
+    box-shadow: var(--shadow);
+}
+
+.tab-button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    background: transparent;
+    border-radius: 2px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.tab-button:hover {
+    background: var(--bg-color);
+}
+
+.tab-button.active {
+    background: var(--primary-color);
+    color: white;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+/* Admin Forms */
+.add-form {
+    background: var(--background-card);
+    border-radius: 8px;
+    padding: 25px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+}
+
+.add-form h3 {
+    margin-bottom: 15px;
+    font-size: 1.1rem;
+}
+
+/* Removed specific .add-form input/select styling so form inputs use
+   generic .text-input / .text-input-big classes for consistent appearance */
+
+.add-form .btn {
+    background: var(--primary-color);
+    color: white;
+    width: 100%;
+}
+
+
+/* Admin Lists */
+.car-list, .user-list {
+    display: grid;
+    gap: 12px;
+}
+
+.admin-item {
+    background: var(--background-card);
+    border-radius: 6px;
+    padding: 15px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.admin-item img {
+    width: 120px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 2px;
+}
+
+.admin-item .car-placeholder {
+    width: 60px;
+    height: 60px;
+    font-size: 2rem;
+    margin: 0;
+}
+
+.car-info, .user-info {
+    flex: 1;
+}
+
+.car-info strong, .user-info strong {
+    display: block;
+    margin-bottom: 3px;
+}
+
+.car-info span {
+    color: var(--text-light);
+    font-size: 0.9rem;
+}
+
+/* Quick-book: two buttons sharing a row 50/50 */
+.quick-book-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+.quick-book-actions .btn {
+    flex: 1 1 0;
+    min-width: 0; /* prevent overflow */
+}
+#quick-book-status {
+    margin-top: 8px;
+}
+
+.btn-delete { /* removed — use .btn btn--critical */ }
+
+/* .btn-small removed - use .btn--small modifier */
+
+/* .user-link input removed to keep input styling consistent with other inputs */
+
+/* Top-aligned controls inside user box */
+.controls-top { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+
+/* Name and email fields stacked vertically, each spanning full width */
+.user-fields { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.user-fields .field { width: 100%; }
+.user-fields .user-name, .user-fields .text-input { display: block; margin-bottom: 6px; font-weight: 600; width: 100%; }
+.text-input, .car-km-input { width: 100%; box-sizing: border-box; min-width: 0; max-width: none; }
+
+/* Read-only rows: label + box aligned vertically across users */
+.row-block { display: grid; gap: 8px; }
+.row { display: grid; grid-template-columns: 140px 1fr; gap: 8px; align-items: start; }
+.row-statistic { display: grid; grid-template-columns: 160px 1fr; gap: 8px; align-items: start; }
+
+/* Make checkboxes align to the left within the value column */
+.row input[type="checkbox"] {
+    justify-self: start;
+    margin-top: 6px;
+}
+
+.row .box { background: var(--bg-color); border: 1px solid var(--border-color); padding: 6px 8px; border-radius: 6px; line-height: 1.1; }
+.row .box .user-link-text { word-break: break-all; display: inline-block;  }
+.row .link-actions { grid-column: 2; margin-top: 6px; display: flex; flex-direction: row; gap: 8px; align-items: center; }
+.row .link-actions .btn { width: auto; }
+
+/* Statistics */
+.stat-card {
+    background: var(--background-card);
+    border-radius: 8px;
+    padding: 25px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+}
+
+.stat-card h3 {
+    margin-bottom: 15px;
+    color: var(--primary-color);
+}
+
+.stat-total {
+    padding: 15px;
+    background: var(--bg-color);
+    border-radius: 2px;
+    margin-bottom: 15px;
+    font-size: 1.1rem;
+}
+
+.trips-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.trips-table th {
+    background: var(--bg-color);
+    padding: 10px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.trips-table td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.9rem;
+}
+
+
+
+.no-data, .no-cars {
+    text-align: center;
+    padding: 20px 30px;
+    color: var(--text-light);
+}
+
+/* Mobile Optimizations */
+@media (max-width: 480px) {
+    .container {
+        padding: 15px;
+    }
+    
+    .header-logo {
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 10px;
+    }
+    
+    .header h1 {
+        font-size: 1.5rem;
+    }
+    
+    .car-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .tabs {
+        flex-direction: column;
+        gap: 5px;
+    }
+    
+    .car-tabs {
+        gap: 3px;
+        padding-bottom: 5px;
+    }
+    
+    .car-tab {
+        padding: 10px 15px;
+        font-size: 0.85rem;
+    }
+    
+    .trips-history {
+        padding: 15px;
+    }
+    
+    .trips-history .trips-table {
+        font-size: 0.8rem;
+    }
+    
+    .trips-history .trips-table th,
+    .trips-history .trips-table td {
+        padding: 8px 4px;
+    }
+    
+    .trips-history .trip-date strong {
+        font-size: 0.8rem;
+        display: inline;
+    }
+    
+    .trips-history .trip-date span {
+        font-size: 0.7rem;
+        display: inline;
+    }
+    
+    .pagination {
+        flex-wrap: wrap;
+    }
+    
+    .page-btn { /* removed — use .btn + modifiers */ }
+    
+    .page-info {
+        font-size: 0.8rem;
+        width: 100%;
+        order: -1;
+        margin-bottom: 10px;
+    }
+    
+    .confirmation-content {
+        padding: 20px;
+    }
+    
+    .confirmation-content h3 {
+        font-size: 1.2rem;
+    }
+    
+    .confirmation-info {
+        padding: 15px;
+    }
+    
+    .confirmation-correction {
+        padding: 15px;
+    }
+}
+
+/* Booking / Week block styles (moved from book.php) */
+.week-block {
+    /* highlighted with primary color and rounded corners like other cards */
+    background: var(--background-primary);
+    color: #fff;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+.week-nav { cursor:pointer; user-select:none; padding:6px; border-radius:4px; background: rgba(255,255,255,0.12); color:#fff; }
+.week-title { font-weight:600; flex:1; text-align:center; color:#fff; }
+.booking-area { overflow-x:auto; max-width: 600px; margin: 0 auto; margin-bottom: 12px; }
+.booking-table { width:100%; border-collapse:collapse; font-size:0.88rem; line-height:1.1; max-width:100%; min-width:auto; }
+.booking-table th, .booking-table td { border:1px solid #eee; padding:6px; text-align:center; }
+.booking-table th:first-child, .booking-table td:first-child { text-align:left; background:#fafafa; width:200px; padding-left:10px; }
+.day-number { font-size:0.85em; color:#555; }
+
+@media (max-width:720px) {
+    .booking-table { font-size:0.85rem; }
+    .booking-table th, .booking-table td { padding:4px; }
+    .week-title { font-size:14px; }
+}
+
+/* Slot-Zustände (override — identisch mit Block oben, hier aus Legacy-Gründen belassen) */
+.booking-table td.occupied { background: #f97316; color: #ffffff; font-weight: 700; }
+.booking-table td.mine { background: var(--primary-color, #1e3a8a); color: #ffffff; font-weight: 700; }
+.booking-table td.mine input[type="checkbox"] { accent-color: #fff; }
+.booking-table td.free { background: #c8e6c9; color: #1a3a1a; }
+.slot-cb.slot-mine { transform: scale(1.0); }
+
+/* main parking row highlight */
+.booking-table tr.main-row td:first-child { font-weight: 700; }
+
+
+/* Touch-friendly */
+@media (hover: none) {
+    .car-item:active {
+        transform: scale(0.95);
+    }
+}
+
+/* Confirmation Section */
+.confirmation-section {
+    display: none;
+    margin: 15px 0;
+    animation: slideDown 0.3s ease-out;
+}
+
+.confirmation-section.active {
+    display: block;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.confirmation-content {
+    background: var(--background-card);
+    border-radius: 6px;
+    padding: 15px 25px;
+    box-shadow: var(--shadow);
+    border: 3px solid var(--primary-color);
+}
+
+.confirmation-content h3 {
+    color: var(--text-color);
+    margin-bottom: 12px;
+    font-size: 1.4rem;
+    text-align: center;
+}
+
+.confirmation-info {
+    background: var(--bg-color);
+    padding: 12px 20px;
+    border-radius: 2px;
+    margin-bottom: 12px;
+    text-align: center;
+}
+
+.confirmation-info p {
+    margin: 10px 0;
+    font-size: 1.1rem;
+}
+
+.confirmation-info strong {
+    color: var(--primary-color);
+    font-size: 1.2rem;
+}
+
+.confirm-open-start {
+    color: var(--important-color);
+    font-weight: 600;
+    font-style: italic;
+}
+
+.confirmation-content .btn {
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.btn-success { /* removed — use .btn--primary or .btn--appcontrol */ }
+.btn-warning { /* removed — use .btn--critical */ }
+.btn-secondary { /* removed — use .btn--secondary (BEM) */ }
+
+.confirmation-correction {
+    margin: 12px 0;
+    padding: 12px 20px;
+    background: #f5eed8;
+    border-radius: 2px;
+}
+
+.confirmation-correction label {
+    display: block;
+    color: var(--text-color);
+    font-weight: 600;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+}
+
+.confirmation-correction input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid var(--background-table-head);
+    border-radius: 2px;
+    font-size: 1.2rem;
+    margin-bottom: 10px;
+    background: white;
+}
+
+.confirmation-correction input:focus {
+    outline: none;
+    border-color: #ACBAC4;
+}
+
+
+
+
+/* Previously attempted scoped rule removed in favor of explicit .row-statistic class */
+
+
