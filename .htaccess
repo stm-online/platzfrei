@@ -34,8 +34,6 @@
 
 # ──────────────────────────────────────────────────────────────
 # 4. Cache-Regeln für statische Assets
-#    Fingerprinting (styles.css?v=<timestamp>) verwenden, damit
-#    Browsers bei Änderungen neu laden aber lange cachen können.
 # ──────────────────────────────────────────────────────────────
 <IfModule mod_expires.c>
   ExpiresActive On
@@ -68,6 +66,4 @@
 FileETag None
 
 # Notes:
-# - Keep using fingerprinting (e.g. styles.css?v=<timestamp> or styles.abc123.css) so
-#   browsers re-request assets when they change while benefiting from long TTLs.
 # - Ensure mod_expires and mod_headers are enabled on the production Apache server.

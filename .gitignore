@@ -1,7 +1,6 @@
 # Datenverzeichnisse
-/data/*.json
-/uploads/*
-!uploads/.gitkeep
+/data/*
+/data/bookings/*
 /gitignore/
 /lib/phpmailer/*
 

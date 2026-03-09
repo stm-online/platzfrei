@@ -1,0 +1,13 @@
+/* Environment overrides (env_v001.css)
+   Production: set body background directly (uses --bg-color if available).
+   Test example provided as commented alternative below.
+*/
+
+/* Production: prefer application's --bg-color when defined, fall back to white */
+body {
+    background: var(--bg-color, #ffffff);
+}
+
+/* Test environment example (uncomment to use):
+body { background: #FBEFEF; }
+*/

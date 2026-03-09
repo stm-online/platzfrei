@@ -8,7 +8,7 @@
 
 body {
     font-family: system-ui, sans-serif;
-    background: var(--bg-color);
+    background: #AAEEAA;
     color: var(--text-color);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
@@ -202,16 +202,16 @@ p { margin-top: 6px; }
 /* Booking table: highlight main row with a 2px primary-colored frame */
 .booking-table { border-collapse: separate; border-spacing: 0; }
 .booking-table tr.main-row td {
-    border-top: 2px solid var(--primary-color);
-    border-bottom: 2px solid var(--primary-color);
+    border-top: 3px solid var(--success-color);
+    border-bottom: 3px solid var(--success-color);
 }
 .booking-table tr.main-row td:first-child {
-    border-left: 2px solid var(--primary-color);
-    border-radius: 6px 0 0 6px;
+    border-left: 3px solid var(--success-color);
+
 }
 .booking-table tr.main-row td:last-child {
-    border-right: 2px solid var(--primary-color);
-    border-radius: 0 6px 6px 0;
+    border-right: 3px solid var(--success-color);
+
 }
 
 /* Slot-Zustände: mine = eigene Buchung, occupied = fremd belegt, free = frei buchbar */
@@ -220,10 +220,7 @@ p { margin-top: 6px; }
     color: #ffffff;
     font-weight: 700;
     text-align: center;
-}
-.booking-table td.mine input.slot-cb {
-    accent-color: #ffffff;
-    box-shadow: none;
+    cursor: pointer;
 }
 
 .booking-table td.occupied {
@@ -876,18 +873,27 @@ body.migrate-page pre { background: #f8fafc; padding: 15px; border-radius: 5px; 
 .booking-table th:first-child, .booking-table td:first-child { text-align:left; background:#fafafa; width:200px; padding-left:10px; }
 .day-number { font-size:0.85em; color:#555; }
 
+/* Drive page: booking-table — first column and first two rows use table-head background */
+/* Applies to: thead (header row) and the first tbody row (e.g. date row) */
+.booking-table th:first-child,
+.booking-table td:first-child {
+    background: var(--background-table-head) !important;
+}
+.booking-table thead tr th,
+.booking-table tbody tr:first-child td {
+    background: var(--background-table-head) !important;
+}
+
 @media (max-width:720px) {
     .booking-table { font-size:0.85rem; }
     .booking-table th, .booking-table td { padding:4px; }
     .week-title { font-size:14px; }
 }
 
-/* Slot-Zustände (override — identisch mit Block oben, hier aus Legacy-Gründen belassen) */
+/* Slot-Zustände */
 .booking-table td.occupied { background: #f97316; color: #ffffff; font-weight: 700; }
-.booking-table td.mine { background: var(--primary-color, #1e3a8a); color: #ffffff; font-weight: 700; }
-.booking-table td.mine input[type="checkbox"] { accent-color: #fff; }
-.booking-table td.free { background: #c8e6c9; color: #1a3a1a; }
-.slot-cb.slot-mine { transform: scale(1.0); }
+.booking-table td.mine { background: var(--primary-color, #1e3a8a); color: #ffffff; font-weight: 700; cursor: pointer; }
+.booking-table td.free { background: #c8e6c9; color: #1a3a1a; cursor: pointer; }
 
 /* main parking row highlight */
 .booking-table tr.main-row td:first-child { font-weight: 700; }

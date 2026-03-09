@@ -39,7 +39,7 @@ if (!checkAdmin()) {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Admin Login</title>
-        <link rel="stylesheet" href="styles.css?v=<?php echo filemtime(__DIR__ . '/styles.css'); ?>">
+        <link rel="stylesheet" href="styles_v001.css">
         <link rel="icon" type="image/png" sizes="192x192" href="android-icon.png">
         <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     </head>
@@ -119,7 +119,8 @@ $statusTimeout = (int)((!empty($config) ? $config : loadConfig())['status_messag
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PlatzFrei - Admin</title>
     <script>window.STATUS_TIMEOUT = <?= $statusTimeout ?>;</script>
-    <link rel="stylesheet" href="styles.css?v=<?php echo filemtime(__DIR__ . '/styles.css'); ?>">
+    <link rel="stylesheet" href="styles_v001.css">
+    <link rel="stylesheet" href="env_v001.css">
     <link rel="icon" type="image/png" sizes="192x192" href="android-icon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 </head>

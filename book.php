@@ -73,7 +73,8 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>PlatzFrei - <?= htmlspecialchars($currentUser['name']) ?></title>
-    <link rel="stylesheet" href="styles.css?v=<?= filemtime(__DIR__ . '/styles.css') ?>">
+    <link rel="stylesheet" href="styles_v001.css">
+    <link rel="stylesheet" href="env_v001.css">
     <link rel="icon" type="image/png" sizes="192x192" href="android-icon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 </head>
@@ -136,8 +137,30 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
         // Helpers
         function pad2(n){ return (n<10? '0'+n : ''+n); }
 
+        // Flash-Mechanismus: Nachricht in sessionStorage ablegen, dann sofort weiterleiten.
+        // Nach dem Laden wird die Nachricht ausgelesen und im #book-status angezeigt.
+        function bookFlashAndRedirect(msg, type, wsMs) {
+            sessionStorage.setItem('book_flash', JSON.stringify({ msg, type }));
+            location.href = 'book.php?ws=' + Math.floor(wsMs / 1000);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const raw = sessionStorage.getItem('book_flash');
+            if (raw) {
+                sessionStorage.removeItem('book_flash');
+                try {
+                    const { msg, type } = JSON.parse(raw);
+                    showBookStatus(msg, type);
+                } catch (_) {}
+            }
+        });
+
         // Week state: monday timestamp in ms
-        let weekStart = initialWeekStart;
+        // Wenn ?ws= in der URL gesetzt, diese KW laden; sonst aktuelle Woche
+        const _wsParam = new URLSearchParams(window.location.search).get('ws');
+        let weekStart = (_wsParam && /^\d+$/.test(_wsParam))
+            ? parseInt(_wsParam, 10) * 1000
+            : initialWeekStart;
         // Timers for status messages (separate so quick/status don't interfere)
         let statusTimer = null;
         let quickStatusTimer = null;
@@ -205,6 +228,17 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
             // prepare list of other parkings sorted by name
             const others = parkings.filter(p => !mainParking || String(p.id) !== String(mainParking.id)).sort((a,b) => (''+(a.name||'')).localeCompare((''+(b.name||''))));
 
+            // Kürzel des aktuellen Nutzers für eigene Buchungen
+            const myUser = users.find(u => String(u.id) === String(currentUserId));
+            let myKuerzel = '';
+            if (myUser) {
+                if (myUser.kuerzel) myKuerzel = myUser.kuerzel;
+                else if (myUser.name) {
+                    const parts = String(myUser.name).trim().split(/\s+/);
+                    myKuerzel = parts.map(pn => pn[0]).join('').slice(0,2).toUpperCase();
+                }
+            }
+
             const renderParkingRow = (p, isMain=false) => {
                 const tr = document.createElement('tr');
                 if (isMain) tr.classList.add('main-row');
@@ -232,11 +266,10 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                     const occupier = bookings[String(p.id)] ? bookings[String(p.id)][idx] : null;
                     if (slotOccupied) {
                         if (String(occupier) === String(currentUserId)) {
-                            const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = true; cb.className='slot-cb slot-mine';
-                            cb.dataset.parkId = p.id; cb.dataset.dayIdx = idx;
-                            cb.addEventListener('change', onSlotChange);
-                            td.appendChild(cb);
+                            td.textContent = myKuerzel;
                             td.classList.add('mine');
+                            td.style.cursor = 'pointer';
+                            td.addEventListener('click', () => onSlotClick(p.id, idx, true));
                         } else {
                             td.classList.add('occupied');
                             // Zeige Kürzel des Nutzers, der den Platz belegt
@@ -261,10 +294,9 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                             }
                         }
                     } else {
-                        const cb = document.createElement('input'); cb.type='checkbox'; cb.dataset.parkId = p.id; cb.dataset.dayIdx = idx; cb.className='slot-cb';
-                        cb.addEventListener('change', onSlotChange);
-                        td.appendChild(cb);
                         td.classList.add('free');
+                        td.style.cursor = 'pointer';
+                        td.addEventListener('click', () => onSlotClick(p.id, idx, false));
                     }
                     tr.appendChild(td);
                 });
@@ -506,7 +538,6 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
             const chosen = await pickParkingForDate(target);
             if (!chosen) {
                 showQuickStatus('Kein freier Parkplatz verfügbar.', 'error');
-                setTimeout(() => { location.reload(); }, 3000);
                 return;
             }
 
@@ -523,16 +554,13 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 });
                 const jd = await resp.json();
                 if (jd && jd.success) {
-                    showQuickStatus('Parkplatz <b>' + (chosen.name || '') + '</b> reserviert.', 'success');
-                    setTimeout(() => { location.reload(); }, 3000);
+                    bookFlashAndRedirect('Parkplatz <b>' + (chosen.name || '') + '</b> reserviert.', 'success', ws);
                 } else {
-                    showQuickStatus(jd && jd.message ? jd.message : 'Fehler beim Reservieren', 'error');
-                    setTimeout(() => { location.reload(); }, 3000);
+                    bookFlashAndRedirect(jd && jd.message ? jd.message : 'Fehler beim Reservieren', 'error', ws);
                 }
             } catch (e) {
                 console.error('quickBook error', e);
-                showQuickStatus('Fehler beim Reservieren', 'error');
-                setTimeout(() => { location.reload(); }, 3000);
+                bookFlashAndRedirect('Fehler beim Reservieren', 'error', ws);
             }
         }
 
@@ -583,14 +611,7 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
             btnTomorrow.addEventListener('click', () => { btnTomorrow.disabled = true; quickBook(1); });
         })();
 
-        async function onSlotChange(e) {
-            const cb = e.target;
-            const parkId = cb.dataset.parkId;
-            const dayIdx = parseInt(cb.dataset.dayIdx,10);
-            if (!parkId || isNaN(dayIdx)) return;
-            // disable interaction while request running
-            cb.disabled = true;
-            const removing = cb.checked ? false : true;
+        async function onSlotClick(parkId, dayIdx, removing) {
             try {
                 const params = { action: 'set_booking', weekStart: Math.floor(weekStart), park_id: parkId, day_idx: dayIdx, token: token };
                 if (removing) params.remove = '1';
@@ -602,19 +623,16 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 const jd = await resp.json();
                 if (jd && jd.success) {
                     if (removing) {
-                        showBookStatus('Reservierung entfernt', 'success');
+                        bookFlashAndRedirect('Reservierung entfernt', 'success', weekStart);
                     } else {
-                        showBookStatus('Parkplatz ' + (jd.park_name || '') + ' reserviert', 'success');
+                        bookFlashAndRedirect('Parkplatz ' + (jd.park_name || '') + ' reserviert', 'success', weekStart);
                     }
-                    setTimeout(() => { location.reload(); }, 1200);
                 } else {
-                    showBookStatus(jd && jd.message ? jd.message : 'Fehler beim Ändern', 'error');
-                    setTimeout(() => { location.reload(); }, 2000);
+                    bookFlashAndRedirect(jd && jd.message ? jd.message : 'Fehler beim Ändern', 'error', weekStart);
                 }
             } catch (err) {
                 console.error(err);
-                showBookStatus('Fehler beim Ändern', 'error');
-                setTimeout(() => { location.reload(); }, 2000);
+                bookFlashAndRedirect('Fehler beim Ändern', 'error', weekStart);
             }
         }
 
@@ -636,14 +654,13 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                     }
                     if (jd.mail_status === true) msg += '<br><small>✓ Benachrichtigung gesendet</small>';
                     else if (jd.mail_status && jd.mail_status !== true) msg += '<br><small>Mail: ' + escapeHtml(String(jd.mail_status)) + '</small>';
-                    showBookStatus(msg, 'success');
-                    setTimeout(() => renderWeek(), 900);
+                    bookFlashAndRedirect(msg, 'success', weekStart);
                 } else {
-                    showBookStatus(jd && jd.message ? jd.message : 'Fehler beim Zurückfordern', 'error');
+                    bookFlashAndRedirect(jd && jd.message ? jd.message : 'Fehler beim Zurückfordern', 'error', weekStart);
                 }
             } catch (e) {
                 console.error('reclaimSlot error', e);
-                showBookStatus('Fehler beim Zurückfordern', 'error');
+                bookFlashAndRedirect('Fehler beim Zurückfordern', 'error', weekStart);
             }
         }
 
