@@ -6,6 +6,13 @@ header('Cache-Control: no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 header('Expires: 0');
 
+// Logout: Session beenden und zurück zur Login/Index-Seite
+if (isset($_GET['logout'])) {
+    unset($_SESSION['user_id']);
+    header('Location: index.html');
+    exit;
+}
+
 // Auth: Token-Exchange → Session-Cookie
 // Erster Aufruf mit ?token= aus der E-Mail: Token validieren, Session anlegen, Redirect (Token
 // verschwindet dabei aus der URL und taucht nicht mehr in Logs/History auf).
@@ -82,6 +89,7 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
     <div class="container">
         <div class="header">
             <img src="logo.png" alt="PlatzFrei Logo" class="header-logo">
+            <a href="?logout" class="btn btn--appcontrol btn--small">Abmelden</a>
             <h1>Hallo <?= htmlspecialchars($currentUser['name']) ?>!</h1>
         </div>
 
