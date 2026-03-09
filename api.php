@@ -335,15 +335,33 @@ if ($action === 'set_booking') {
     foreach ($resources as $r) { if (strval($r['id']) === strval($parkId)) { $resource = $r; break; } }
     if (!$resource) { echo json_encode(['success' => false, 'message' => 'Ressource nicht gefunden']); exit; }
 
+    // removal request? (allow removals regardless of horizon)
+    $remove = isset($_POST['remove']) && ( $_POST['remove'] === '1' || strtolower($_POST['remove']) === 'true' );
+
+    // server-side booking horizon validation: disallow creating bookings in the past
+    // or beyond configured horizon. Removals are exempt.
+    if (!$remove) {
+        $cfg = loadConfig();
+        $dayTs = $weekStart + $dayIdx * 86400;
+        $today = strtotime('today');
+        $dayStart = strtotime(date('Y-m-d', $dayTs));
+        $diffDays = intval(($dayStart - $today) / 86400);
+        $isMain = isset($resource['main_user']) && strval($resource['main_user']) === strval($userId);
+        $maxDays = $isMain ? (int)($cfg['buchbarkeit_hauptnutzer'] ?? 0) : (int)($cfg['buchbarkeit_nebennutzer'] ?? 0);
+        if ($diffDays < 0) {
+            echo json_encode(['success' => false, 'message' => 'Datum liegt in der Vergangenheit']); exit;
+        }
+        if ($diffDays > $maxDays) {
+            echo json_encode(['success' => false, 'message' => 'Buchung zu weit in der Zukunft']); exit;
+        }
+    }
+
     // Buchungsdatei öffnen und exklusiv sperren
     $file   = getBookingFilePath($weekStart);
     $locked = openBookingFileExclusive($file, $resources);
     if (!$locked) { echo json_encode(['success' => false, 'message' => 'Zugriffsfehler']); exit; }
     $fp   = $locked['fp'];
     $data = $locked['data'];
-
-    // optional: removal request
-    $remove = isset($_POST['remove']) && ( $_POST['remove'] === '1' || strtolower($_POST['remove']) === 'true' );
 
     if ($remove) {
         // only allow removing if the slot is currently booked by this user

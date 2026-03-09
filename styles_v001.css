@@ -350,13 +350,48 @@ p { margin-top: 6px; }
     width: 100%;
     margin-top: 6px;
 }
-#week-costs .booking-table th,
+/* Only table body cells should have a white background; keep the header styling as before */
 #week-costs .booking-table td {
     background: #ffffff;
 }
 #week-costs .booking-table tr.costs-total-row td {
     font-weight: 700;
     border-top: 1px solid var(--border-color, #ccc);
+}
+
+/* Specific improvements for cost tables (Fällige Zahlungen / Einnahmen) */
+.cost-table tbody td {
+    background: #ffffff; /* explicit: body rows white */
+}
+.cost-table tr.costs-total-row td {
+    font-weight: 700; /* summary row bold like header */
+}
+
+/* Make .cost-table visually match .booking-table except that body cells are white */
+.cost-table {
+    border-spacing: 0;
+    width: 100%;
+    border-collapse:collapse; 
+    font-size:0.88rem; 
+    line-height:1.1; 
+    max-width:100%; 
+    min-width:auto; 
+
+}
+.cost-table th,
+.cost-table td {
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border-color, #e6e6e6);
+}
+.cost-table thead th {
+    background: var(--background-table-head, #f0f0f0);
+    font-weight: 700;
+}
+.cost-table tr.costs-total-row td {
+    background: var(--background-table-head, #f0f0f0);
+    font-weight: 700;
 }
 
 .admin-item .user-info {
@@ -397,6 +432,15 @@ p { margin-top: 6px; }
     font-family: inherit;
     width: 100%;
     box-sizing: border-box;
+}
+
+/* Blocked (nicht buchbar) Slots: dunkles Grau, keine Interaktion */
+.booking-table td.blocked {
+    background: var(--color-disabled, #7d8a96);
+    color: #ffffff;
+    font-weight: 600;
+    text-align: center;
+    cursor: default;
 }
 
 /* Car inputs should match user input styling */

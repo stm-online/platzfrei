@@ -3,11 +3,9 @@
    Test example provided as commented alternative below.
 */
 
-/* Production: prefer application's --bg-color when defined, fall back to white */
-body {
-    background: var(--bg-color, #ffffff);
-}
-
-/* Test environment example (uncomment to use):
-body { background: #FBEFEF; }
+/* Production: prefer application's --bg-color when defined, fall back to white 
+/* body { background: var(--bg-color, #ffffff); }
 */
+
+/* Test environment example (uncomment to use): */
+body { background: #F9DFDF; }

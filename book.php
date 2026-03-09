@@ -139,6 +139,9 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
         const costPerBooking = <?= json_encode($costPerBooking) ?>;
         const token = <?= json_encode($token) ?>;
         const currentUserId = <?= json_encode($currentUser['id']) ?>;
+        // booking horizon limits (days into the future)
+        const buchbarkeitNebennutzer = <?= json_encode((int)($config['buchbarkeit_nebennutzer'] ?? 0)) ?>;
+        const buchbarkeitHauptnutzer = <?= json_encode((int)($config['buchbarkeit_hauptnutzer'] ?? 0)) ?>;
         // status message timeout in milliseconds (value taken from config: seconds)
         const statusMessageTimeoutMs = (parseInt(<?= json_encode((int)$statusTimeout) ?>, 10) || 5) * 1000;
 
@@ -272,6 +275,12 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                     const td = document.createElement('td');
                     const slotOccupied = bookings[String(p.id)] && (bookings[String(p.id)][idx] !== null);
                     const occupier = bookings[String(p.id)] ? bookings[String(p.id)][idx] : null;
+                    // compute whether this date is bookable for the current user
+                    const today = new Date(); today.setHours(0,0,0,0);
+                    const diffDays = Math.floor((d.getTime() - today.getTime()) / (24*3600*1000));
+                    const allowedDays = isMain ? Number(buchbarkeitHauptnutzer) : Number(buchbarkeitNebennutzer);
+                    const blocked = (diffDays < 0) || (diffDays > allowedDays);
+
                     if (slotOccupied) {
                         if (String(occupier) === String(currentUserId)) {
                             td.textContent = myKuerzel;
@@ -302,9 +311,14 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                             }
                         }
                     } else {
-                        td.classList.add('free');
-                        td.style.cursor = 'pointer';
-                        td.addEventListener('click', () => onSlotClick(p.id, idx, false));
+                        if (blocked) {
+                            td.classList.add('blocked');
+                            td.style.cursor = 'default';
+                        } else {
+                            td.classList.add('free');
+                            td.style.cursor = 'pointer';
+                            td.addEventListener('click', () => onSlotClick(p.id, idx, false));
+                        }
                     }
                     tr.appendChild(td);
                 });
@@ -389,7 +403,7 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 const box = document.createElement('div'); box.className = 'admin-item';
                 const h = document.createElement('h3'); h.textContent = 'Fällige Zahlungen'; box.appendChild(h);
 
-                const tbl = document.createElement('table'); tbl.className = 'booking-table';
+                const tbl = document.createElement('table'); tbl.className = 'cost-table';
                 const thead = document.createElement('thead');
                 const htr = document.createElement('tr'); ['Nutzer','Parkplatz','Buchungen','Kosten'].forEach(hd => { const th = document.createElement('th'); th.textContent = hd; htr.appendChild(th); });
                 thead.appendChild(htr); tbl.appendChild(thead);
@@ -428,7 +442,7 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 const box2 = document.createElement('div'); box2.className = 'admin-item';
                 const h2 = document.createElement('h3'); h2.textContent = 'Einnahmen'; box2.appendChild(h2);
 
-                const tbl2 = document.createElement('table'); tbl2.className = 'booking-table';
+                const tbl2 = document.createElement('table'); tbl2.className = 'cost-table';
                 const thead2 = document.createElement('thead');
                 const htr2 = document.createElement('tr'); ['Nutzer','Parkplatz','Buchungen','Betrag'].forEach(hd => { const th = document.createElement('th'); th.textContent = hd; htr2.appendChild(th); });
                 thead2.appendChild(htr2); tbl2.appendChild(thead2);
