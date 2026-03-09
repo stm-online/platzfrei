@@ -427,7 +427,7 @@ if ($action === 'reclaim_booking') {
         echo json_encode(['success' => false, 'message' => 'Du hast diesen Platz selbst gebucht']); exit;
     }
 
-    // Prüfen ob der Hauptnutzer an diesem Tag selbst einen anderen Platz gebucht hat –
+    // Prüfen ob der Hauptnutzer für diesen Tag selbst einen anderen Platz gebucht hat –
     // dieser Platz wird beim Zurückfordern frei und kann dem Nebennutzer angeboten werden.
     $mainPrevParkId = null;
     foreach ($data as $pid => $arr) {
@@ -509,9 +509,9 @@ if ($action === 'reclaim_booking') {
                 . '<p>Hallo <strong>' . htmlspecialchars($squatterUser['name']) . '</strong>,</p>'
                 . '<p><strong>' . htmlspecialchars($mainName) . '</strong> hat seinen Stammplatz <strong>' . htmlspecialchars($oldParkName) . '</strong> für diesen Tag zurückgefordert.</p>'
                 . '<p style="color:#c0392b;font-weight:bold">Es war leider kein alternativer Parkplatz mehr verfügbar. Deine Buchung wurde daher storniert.</p>'
-                . '<table style="border-collapse:collapse;margin:12px 0">'
-                . '<tr><td style="padding:4px 8px 4px 0;color:#555">Wochentag</td><td style="padding:4px 0"><strong>' . htmlspecialchars($wdLabel . ', ' . $datumStr) . '</strong></td></tr>'
-                . '<tr><td style="padding:4px 8px 4px 0;color:#555">Stornierter Parkplatz</td><td style="padding:4px 0"><strong>' . htmlspecialchars($oldParkName) . '</strong></td></tr>'
+                . '<table style="border-collapse:collapse; font-family:Arial,sans-serif; font-size:14px;>'
+                . '<tr><td style="text-align: right; padding-right: 12px;">Datum</td><td><strong>' . htmlspecialchars($wdLabel . ', ' . $datumStr) . '</strong></td></tr>'
+                . '<tr><td style="text-align: right; padding-right: 12px;">Stornierter Parkplatz</td><td><strong>' . htmlspecialchars($oldParkName) . '</strong></td></tr>'
                 . '</table>'
                 . '<p>Viele Grüße<br>PlatzFrei</p>'
                 . '</body></html>';
@@ -531,12 +531,12 @@ if ($action === 'reclaim_booking') {
 
             $bodyHtml = '<!DOCTYPE html><html lang="de"><body style="font-family:Arial,sans-serif;font-size:14px;color:#222;max-width:480px">'
                 . '<p>Hallo <strong>' . htmlspecialchars($squatterUser['name']) . '</strong>,</p>'
-                . '<p><strong>' . htmlspecialchars($mainName) . '</strong> hat seinen Stammplatz <strong>' . htmlspecialchars($oldParkName) . '</strong> für diesen Tag zurückgefordert.</p>'
-                . '<p>Deine Buchung wurde automatisch auf <strong>' . htmlspecialchars($newParkName) . '</strong> umgebucht.</p>'
-                . '<table style="border-collapse:collapse;margin:12px 0">'
-                . '<tr><td style="padding:4px 8px 4px 0;color:#555">Wochentag</td><td style="padding:4px 0"><strong>' . htmlspecialchars($wdLabel . ', ' . $datumStr) . '</strong></td></tr>'
-                . '<tr><td style="padding:4px 8px 4px 0;color:#555">Alter Parkplatz</td><td style="padding:4px 0"><strong>' . htmlspecialchars($oldParkName) . '</strong></td></tr>'
-                . '<tr><td style="padding:4px 8px 4px 0;color:#555">Neuer Parkplatz</td><td style="padding:4px 0"><strong>' . htmlspecialchars($newParkName) . '</strong></td></tr>'
+                . '<p><strong>' . htmlspecialchars($mainName) . '</strong> hat seinen Stammplatz ' . htmlspecialchars($oldParkName) . ' für diesen Tag zurückgefordert. '
+                . 'Deine Buchung wurde automatisch auf <strong>' . htmlspecialchars($newParkName) . '</strong> umgebucht.</p>'
+                . '<table style="border-collapse:collapse; font-family:Arial,sans-serif; font-size:14px;">'
+                . '<tr><td style="text-align: right; padding-right: 12px;">Datum</td><td><strong>' . htmlspecialchars($wdLabel . ', ' . $datumStr) . '</strong></td></tr>'
+                . '<tr><td style="text-align: right; padding-right: 12px;">Alter Parkplatz</td><td>' . htmlspecialchars($oldParkName) . '</td></tr>'
+                . '<tr><td style="text-align: right; padding-right: 12px;">Neuer Parkplatz</td><td><strong>' . htmlspecialchars($newParkName) . '</strong></td></tr>'
                 . '</table>'
                 . '<p>Viele Grüße<br>PlatzFrei</p>'
                 . '</body></html>';
