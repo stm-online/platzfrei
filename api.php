@@ -340,21 +340,35 @@ if ($action === 'set_booking') {
 
     // server-side booking horizon validation: disallow creating bookings in the past
     // or beyond configured horizon. Removals are exempt.
-    if (!$remove) {
+//    if (!$remove) {
         $cfg = loadConfig();
-        $dayTs = $weekStart + $dayIdx * 86400;
-        $today = strtotime('today');
-        $dayStart = strtotime(date('Y-m-d', $dayTs));
+        // Zeitzonenkorrektes Datum ermitteln: weekStart kommt vom Browser als lokale
+        // Mitternacht in ms → Sekunden → entspricht z.B. 23:00 UTC für CET-Zone.
+        // DateTime + setTimezone stellt sicher, dass das richtige Kalenderdatum
+        // (im Servertimezone-Kontext) verwendet wird – nicht das UTC-Datum.
+        $tz = new DateTimeZone(date_default_timezone_get());
+        $dtDay = new DateTime('@' . ($weekStart + $dayIdx * 86400));
+        $dtDay->setTimezone($tz);
+        $dayStart = (new DateTime($dtDay->format('Y-m-d'), $tz))->getTimestamp();
+        $today    = (new DateTime('today', $tz))->getTimestamp();
         $diffDays = intval(($dayStart - $today) / 86400);
         $isMain = isset($resource['main_user']) && strval($resource['main_user']) === strval($userId);
         $maxDays = $isMain ? (int)($cfg['buchbarkeit_hauptnutzer'] ?? 0) : (int)($cfg['buchbarkeit_nebennutzer'] ?? 0);
         if ($diffDays < 0) {
-            echo json_encode(['success' => false, 'message' => 'Datum liegt in der Vergangenheit']); exit;
+            $msg = 'Datum liegt in der Vergangenheit.';
+            echo json_encode([
+                'success' => false,
+                'message' => $msg,
+                'weekStart' => $weekStart,
+                'dayIdx' => $dayIdx,
+                'diffDays' => $diffDays
+            ]);
+            exit;
         }
         if ($diffDays > $maxDays) {
-            echo json_encode(['success' => false, 'message' => 'Buchung zu weit in der Zukunft']); exit;
+            echo json_encode(['success' => false, 'message' => 'Buchung liegt zu weit in der Zukunft']); exit;
         }
-    }
+ //   }
 
     // Buchungsdatei öffnen und exklusiv sperren
     $file   = getBookingFilePath($weekStart);
@@ -394,7 +408,15 @@ if ($action === 'set_booking') {
     // write back
     ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)); fflush($fp); flock($fp, LOCK_UN); fclose($fp);
 
-    echo json_encode(['success' => true, 'message' => 'Reserviert', 'park_name' => $resource['name'] ?? '']);
+    $msgSucc = 'Reserviert. weekStart=' . $weekStart . ', dayIdx=' . $dayIdx . ', diffDays=' . $diffDays;
+    echo json_encode([
+        'success' => true,
+        'message' => $msgSucc,
+        'park_name' => $resource['name'] ?? '',
+        'weekStart' => $weekStart,
+        'dayIdx' => $dayIdx,
+        'diffDays' => $diffDays
+    ]);
     exit;
 }
 

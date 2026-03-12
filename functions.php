@@ -9,6 +9,11 @@ if (!defined('DATA_DIR')) {
 	define('DATA_DIR', __DIR__ . '/data/');
 }
 
+// Zeitzone explizit setzen: JS-Timestamps (lokale Mitternacht CET) müssen
+// serverseitig korrekt interpretiert werden. Ohne diese Einstellung fällt
+// PHP auf UTC zurück, was zu Off-by-one-Fehlern bei der Datumsberechnung führt.
+date_default_timezone_set('Europe/Berlin');
+
 // JSON Hilfsfunktionen
 function loadJSON($file) {
 	if (!file_exists($file)) {

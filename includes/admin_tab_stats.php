@@ -79,7 +79,7 @@
         } catch (e) { console.error(e); }
 
         renderBookingTable(days, bookings);
-        renderStatBoxes(days, bookings);
+        await renderStatBoxes(days, bookings);
     }
 
     function renderBookingTable(days, bookings) {
@@ -130,7 +130,7 @@
     }
 
     // ── Statistik-Boxen ──────────────────────────────────────────────────────
-    function renderStatBoxes(days, bookings) {
+    async function renderStatBoxes(days, bookings) {
         const container = document.getElementById('stats-boxes');
         container.innerHTML = '';
 
@@ -214,7 +214,7 @@
 
         const heroes = Object.values(heroMap).sort((a, b) => b.count - a.count);
 
-        const box2 = makeBox('Helden des Teilens');
+        const box2 = makeBox('Helden der Woche');
         const tbl2 = document.createElement('table'); tbl2.className = 'booking-table';
 
         const thead2 = document.createElement('thead');
@@ -241,21 +241,121 @@
         tbl2.appendChild(tb2);
         box2.appendChild(tbl2);
 
-        const isUnique = heroes.length > 1 ? heroes[0].count > heroes[1].count : true;
-        if (heroes.length > 0 && heroes[0].count > 0 && isUnique && helden.length > 0) {
-            const winner = heroes[0].user;
-            const name = winner ? (winner.name || getUserLabel(winner, false)) : '?';
-            const held = helden[Math.floor(Math.random() * helden.length)];
-            const p = document.createElement('p');
-            p.className = 'helden-spruch';
-            const strong = document.createElement('strong');
-            strong.textContent = name;
-            p.appendChild(strong);
-            p.appendChild(document.createTextNode(' ist diese Woche ' + held.form + ' ' + held.titel + ' (' + held.zusatz + ')'));
-            box2.appendChild(p);
+        container.appendChild(box2);
+
+        // ── 3) Helden des Monats (letzte 3 Monate) ─────────────────────────────
+
+        // Hilfsfunktion: Buchungen für eine Woche vom Server holen
+        async function fetchWeekBookings(weekStartTs) {
+            try {
+                const fd = new URLSearchParams({ action: 'get_bookings_admin', weekStart: weekStartTs });
+                const resp = await fetch('api.php', { method: 'POST', body: fd });
+                const jd = await resp.json();
+                if (jd.success) return jd.bookings || {};
+            } catch (e) { console.error(e); }
+            return {};
         }
 
-        container.appendChild(box2);
+        const today = new Date();
+        for (let m = 0; m < 3; m++) {
+            const monthDate = new Date(today.getFullYear(), today.getMonth() - m, 1);
+            const monthLabel = monthDate.toLocaleString('de-DE', { month: 'long', year: 'numeric' });
+            const monthStart = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+            const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
+
+            // Ermittle den Montag der Woche, die den 1. umfasst
+            const dow1 = monthStart.getDay() || 7;
+            let firstWeek = new Date(monthStart.getTime() - (dow1 - 1) * 86400000);
+            firstWeek.setHours(0,0,0,0);
+
+            const weekStarts = [];
+            for (let ws = new Date(firstWeek); ws.getTime() <= monthEnd.getTime(); ws = new Date(ws.getTime() + 7 * 86400000)) {
+                weekStarts.push(new Date(ws));
+            }
+
+            // Lade alle Wochen parallel
+            const weekPromises = weekStarts.map(w => fetchWeekBookings(w.getTime()));
+            const weeksData = await Promise.all(weekPromises);
+
+            // Zähle nur Fälle, in denen ein Hauptnutzer seinen Parkplatz an einen Nebennutzer abgetreten hat
+            // counts keyed by mainUserId -> count
+            const counts = {};
+            for (let i = 0; i < weekStarts.length; i++) {
+                const ws = weekStarts[i];
+                const weekBookings = weeksData[i] || {};
+                for (const pid in weekBookings) {
+                    const arr = weekBookings[pid] || [];
+                    // Finde Ressource, um Hauptnutzer zu ermitteln
+                    const resource = parkings.find(p => String(p.id) === String(pid));
+                    const mainId = resource && resource.main_user !== undefined && resource.main_user !== null ? String(resource.main_user) : null;
+                    if (!mainId) continue; // nur Parkplätze mit Hauptnutzer berücksichtigen
+                    for (let dayIdx = 0; dayIdx < arr.length; dayIdx++) {
+                        const occ = arr[dayIdx];
+                        if (occ === null || occ === undefined) continue;
+                        const dayDate = new Date(ws.getTime() + dayIdx * 86400000);
+                        if (dayDate.getTime() < monthStart.getTime() || dayDate.getTime() > monthEnd.getTime()) continue;
+                        // Nur zählen, wenn die buchende Person nicht der Hauptnutzer ist
+                        if (String(occ) === mainId) continue;
+                        counts[mainId] = (counts[mainId] || 0) + 1;
+                    }
+                }
+            }
+
+            const ranked = Object.keys(counts).map(uid => ({ user: users.find(u => String(u.id) === uid), count: counts[uid] }))
+                .filter(x => x.count > 0)
+                .sort((a, b) => b.count - a.count);
+
+            // Erzeuge eigene Box pro Monat mit Überschrift "Helden des Monats <Monat Jahr>"
+            const boxMonth = makeBox('Helden des Monats ' + monthLabel);
+
+            // Heldenspruch für diesen Monat (Top-Nutzer, wenn eindeutig)
+            if (ranked.length > 0 && ranked[0].count > 0 && helden.length > 0) {
+                const isUnique = ranked.length > 1 ? ranked[0].count > ranked[1].count : true;
+                if (isUnique) {
+                    const winner = ranked[0].user;
+                    const name = winner ? (winner.name || getUserLabel(winner, false)) : '?';
+                   
+                    const monthNum = monthDate.getFullYear() * 12 + monthDate.getMonth();
+                    const heldIndex = monthNum - (Math.floor(monthNum / 28) * 28);
+
+                    const held = helden[heldIndex-1];
+                    const p = document.createElement('p');
+                    p.className = 'helden-spruch';
+                    const strong = document.createElement('strong');
+                    strong.textContent = name;
+                    p.appendChild(strong);
+                     //const heldIndexText = (typeof heldIndex !== 'undefined') ? (' (heldIndex ' + heldIndex + ')') : '';
+                    p.appendChild(document.createTextNode(' ist diesen Monat ' + held.form + ' ' + held.titel + ' '));
+                    p.appendChild(document.createElement('br'));
+                    p.appendChild(document.createTextNode('(' + held.zusatz + ')'));
+                    boxMonth.appendChild(p);
+                }
+            }
+
+            const tbl = document.createElement('table'); tbl.className = 'booking-table';
+            const thead = document.createElement('thead');
+            const htr = document.createElement('tr');
+            ['Nutzer', 'Buchungen'].forEach(hd => { const th = document.createElement('th'); th.textContent = hd; htr.appendChild(th); });
+            thead.appendChild(htr); tbl.appendChild(thead);
+
+            const tb = document.createElement('tbody');
+            if (ranked.length === 0) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td'); td.colSpan = 2; td.textContent = 'Keine Daten für diesen Monat.'; tr.appendChild(td);
+                tb.appendChild(tr);
+            } else {
+                ranked.forEach(({ user, count }) => {
+                    const tr = document.createElement('tr');
+                    const tdU = document.createElement('td'); tdU.textContent = getUserLabel(user, false); tr.appendChild(tdU);
+                    const tdC = document.createElement('td'); tdC.textContent = count; tr.appendChild(tdC);
+                    tb.appendChild(tr);
+                });
+            }
+            tbl.appendChild(tb);
+            boxMonth.appendChild(tbl);
+            container.appendChild(boxMonth);
+        }
+        
     }
 
     function makeBox(title) {

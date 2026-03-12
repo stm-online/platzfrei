@@ -961,7 +961,8 @@ body.migrate-page pre { background: #f8fafc; padding: 15px; border-radius: 5px; 
     background: #ffffff;
 }
 .helden-spruch {
-    margin-top: 10px;
+    margin-top: 8px;
+    margin-bottom: 8px;
     font-style: italic;
     color: #555;
     font-size: 0.95rem;
