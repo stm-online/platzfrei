@@ -87,6 +87,17 @@
         const tbody = document.getElementById('stats-booking-tbody');
         const weekdays = ['Mo','Di','Mi','Do','Fr','Sa','So'];
 
+        // Auslastung berechnen: gebuchte Plätze alle 7 Tage / verfügbare Plätze Mo–Fr (×5)
+        let bookedSlots = 0;
+        for (const p of parkings) {
+            const pid = String(p.id);
+            for (let i = 0; i < 7; i++) {
+                if (bookings[pid] && bookings[pid][i] !== null && bookings[pid][i] !== undefined) bookedSlots++;
+            }
+        }
+        const totalSlots = parkings.length * 5;
+        const auslastung = totalSlots > 0 ? Math.round(bookedSlots / totalSlots * 100) : 0;
+
         thead.innerHTML = '';
         const htr = document.createElement('tr');
         const thCorner = document.createElement('th'); thCorner.textContent = 'Parkplatz'; htr.appendChild(thCorner);
@@ -96,7 +107,7 @@
         tbody.innerHTML = '';
         // Datumszeile
         const dateTr = document.createElement('tr');
-        const tdC = document.createElement('td'); tdC.textContent = ''; dateTr.appendChild(tdC);
+        const tdC = document.createElement('td'); tdC.innerHTML = '<strong>Auslastung: ' + auslastung + '%</strong>'; dateTr.appendChild(tdC);
         days.forEach(d => {
             const td = document.createElement('td'); td.className = 'date-cell';
             td.textContent = pad2(d.getDate()); dateTr.appendChild(td);

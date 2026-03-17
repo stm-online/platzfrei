@@ -206,6 +206,17 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 if (jd.success) bookings = jd.bookings || {};
             } catch (e) { console.error('booking fetch', e); }
 
+            // Auslastung berechnen: gebuchte Plätze alle 7 Tage / verfügbare Plätze Mo–Fr (×5)
+            let bookedSlots = 0;
+            for (const p of parkings) {
+                const pid = String(p.id);
+                for (let i = 0; i < 7; i++) {
+                    if (bookings[pid] && bookings[pid][i] !== null && bookings[pid][i] !== undefined) bookedSlots++;
+                }
+            }
+            const totalSlots = parkings.length * 5;
+            const auslastung = totalSlots > 0 ? Math.round(bookedSlots / totalSlots * 100) : 0;
+
             // build thead
             thead.innerHTML = '';
             const trHead = document.createElement('tr');
@@ -222,7 +233,7 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
             tbody.innerHTML = '';
             // Date row: show day-of-month as two-digit values under weekday names
             const dateTr = document.createElement('tr');
-            const tdCorner = document.createElement('td'); tdCorner.textContent = ''; dateTr.appendChild(tdCorner);
+            const tdCorner = document.createElement('td'); tdCorner.innerHTML = '<strong>Auslastung: ' + auslastung + '%</strong>'; dateTr.appendChild(tdCorner);
             for (let i=0;i<7;i++){
                 const td = document.createElement('td');
                 td.classList.add('date-cell');
