@@ -3,6 +3,7 @@
 /** @var array $users */
 /** @var array $resources */
 /** @var array $helden */
+$cfg = loadConfig();
 ?>
 <div class="tab-content active" id="tab-stats">
 
@@ -268,6 +269,8 @@
         }
 
         const today = new Date();
+        const costPerBooking = <?= json_encode((float)($cfg['kosten_pro_buchung'] ?? 0)) ?>;
+
         for (let m = 0; m < 3; m++) {
             const monthDate = new Date(today.getFullYear(), today.getMonth() - m, 1);
             const monthLabel = monthDate.toLocaleString('de-DE', { month: 'long', year: 'numeric' });
@@ -343,25 +346,81 @@
                 }
             }
 
+            // Erzeuge Matrix-Tabelle: Spalten = Hauptnutzer, Zeilen = alle Nutzer
             const tbl = document.createElement('table'); tbl.className = 'booking-table';
+
+            // Sammle alle Hauptnutzer (aus Parkplätzen)
+            const mainIds = [...new Set(parkings.filter(p => p.main_user !== undefined && p.main_user !== null).map(p => String(p.main_user)))];
+            const mains = mainIds.map(id => ({ id, user: users.find(u => String(u.id) === id) }));
+
+            // Mappe Parkplätze pro Hauptnutzer
+            const parkNamesByMain = {};
+            mainIds.forEach(id => {
+                parkNamesByMain[id] = parkings.filter(p => String(p.main_user) === id).map(p => p.name || '').join(', ');
+            });
+
+            // Initialisiere Paar-Zähler (wer schuldet wem)
+            const pairCounts = {};
+            users.forEach(u => { pairCounts[String(u.id)] = {}; mainIds.forEach(mid => pairCounts[String(u.id)][mid] = 0); });
+
+            // Fülle pairCounts anhand der geladenen Wochen
+            for (let i = 0; i < weekStarts.length; i++) {
+                const ws = weekStarts[i];
+                const weekBookings = weeksData[i] || {};
+                for (const pid in weekBookings) {
+                    const arr = weekBookings[pid] || [];
+                    const resource = parkings.find(p => String(p.id) === String(pid));
+                    const mainId = resource && resource.main_user !== undefined && resource.main_user !== null ? String(resource.main_user) : null;
+                    if (!mainId) continue;
+                    for (let dayIdx = 0; dayIdx < arr.length; dayIdx++) {
+                        const occ = arr[dayIdx];
+                        if (occ === null || occ === undefined) continue;
+                        const dayDate = new Date(ws.getTime() + dayIdx * 86400000);
+                        if (dayDate.getTime() < monthStart.getTime() || dayDate.getTime() > monthEnd.getTime()) continue;
+                        if (String(occ) === mainId) continue;
+                        if (!pairCounts[String(occ)]) pairCounts[String(occ)] = {};
+                        if (pairCounts[String(occ)][mainId] === undefined) pairCounts[String(occ)][mainId] = 0;
+                        pairCounts[String(occ)][mainId]++;
+                    }
+                }
+            }
+
+            // Thead: leere Ecke + Hauptnutzer-Kürzel
             const thead = document.createElement('thead');
             const htr = document.createElement('tr');
-            ['Nutzer', 'Buchungen'].forEach(hd => { const th = document.createElement('th'); th.textContent = hd; htr.appendChild(th); });
+            const thCorner = document.createElement('th'); thCorner.textContent = ''; htr.appendChild(thCorner);
+            mains.forEach(mn => { const th = document.createElement('th'); th.textContent = getUserLabel(mn.user, true); htr.appendChild(th); });
             thead.appendChild(htr); tbl.appendChild(thead);
 
             const tb = document.createElement('tbody');
-            if (ranked.length === 0) {
+
+            // 2. Zeile: Parkplatzname
+            const trP = document.createElement('tr');
+            const tdPL = document.createElement('td'); tdPL.textContent = 'Parkplatz'; trP.appendChild(tdPL);
+            mains.forEach(mn => { const td = document.createElement('td'); td.textContent = parkNamesByMain[mn.id] || '-'; trP.appendChild(td); });
+            tb.appendChild(trP);
+
+            // 3. Zeile: Buchungen (Anzahl Nebennutzer-Buchungen für den Monat)
+            const trB = document.createElement('tr');
+            const tdBL = document.createElement('td'); tdBL.textContent = 'Buchungen'; trB.appendChild(tdBL);
+            mains.forEach(mn => { const td = document.createElement('td'); td.textContent = (counts[mn.id] || 0); trB.appendChild(td); });
+            tb.appendChild(trB);
+
+            // Weitere Zeilen: jeder Nutzer, Kosten gegenüber jedem Hauptnutzer
+            users.forEach(u => {
+                const uid = String(u.id);
                 const tr = document.createElement('tr');
-                const td = document.createElement('td'); td.colSpan = 2; td.textContent = 'Keine Daten für diesen Monat.'; tr.appendChild(td);
-                tb.appendChild(tr);
-            } else {
-                ranked.forEach(({ user, count }) => {
-                    const tr = document.createElement('tr');
-                    const tdU = document.createElement('td'); tdU.textContent = getUserLabel(user, false); tr.appendChild(tdU);
-                    const tdC = document.createElement('td'); tdC.textContent = count; tr.appendChild(tdC);
-                    tb.appendChild(tr);
+                const tdName = document.createElement('td'); tdName.textContent = getUserLabel(u, false); tr.appendChild(tdName);
+                mains.forEach(mn => {
+                    const cnt = (pairCounts[uid] && pairCounts[uid][mn.id]) ? pairCounts[uid][mn.id] : 0;
+                    const amount = cnt * costPerBooking;
+                    const td = document.createElement('td');
+                    td.textContent = amount > 0 ? amount.toFixed(2).replace('.', ',') + ' €' : '-';
+                    tr.appendChild(td);
                 });
-            }
+                tb.appendChild(tr);
+            });
+
             tbl.appendChild(tb);
             boxMonth.appendChild(tbl);
             container.appendChild(boxMonth);
