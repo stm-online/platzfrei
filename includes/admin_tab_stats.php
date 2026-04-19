@@ -34,11 +34,22 @@ $cfg = loadConfig();
     const helden   = <?= json_encode(array_values($helden),   JSON_UNESCAPED_UNICODE) ?>;
 
     // ── Woche ermitteln ──────────────────────────────────────────────────────
-    const now   = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const dow   = today.getDay() || 7;
-    let weekStart = new Date(today.getTime() - (dow - 1) * 86400000);
-    weekStart.setHours(0, 0, 0, 0);
+    function getMondayStartDate(inputDate) {
+        const d = new Date(inputDate.getFullYear(), inputDate.getMonth(), inputDate.getDate());
+        const dow = d.getDay() || 7;
+        d.setDate(d.getDate() - (dow - 1));
+        d.setHours(0, 0, 0, 0);
+        return d;
+    }
+
+    function addDaysLocal(baseDate, days) {
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+        d.setDate(d.getDate() + days);
+        d.setHours(0, 0, 0, 0);
+        return d;
+    }
+
+    let weekStart = getMondayStartDate(new Date());
 
     function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
@@ -62,8 +73,9 @@ $cfg = loadConfig();
 
     // ── Booking-Tabelle rendern ──────────────────────────────────────────────
     async function renderStats() {
+        weekStart = getMondayStartDate(weekStart);
         const days = [];
-        for (let i = 0; i < 7; i++) days.push(new Date(weekStart.getTime() + i * 86400000));
+        for (let i = 0; i < 7; i++) days.push(addDaysLocal(weekStart, i));
 
         const months = [...new Set(days.map(d => d.toLocaleString('de-DE', { month: 'long' })))];
         const kw = getKW(weekStart);
@@ -278,12 +290,10 @@ $cfg = loadConfig();
             const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
 
             // Ermittle den Montag der Woche, die den 1. umfasst
-            const dow1 = monthStart.getDay() || 7;
-            let firstWeek = new Date(monthStart.getTime() - (dow1 - 1) * 86400000);
-            firstWeek.setHours(0,0,0,0);
+            let firstWeek = getMondayStartDate(monthStart);
 
             const weekStarts = [];
-            for (let ws = new Date(firstWeek); ws.getTime() <= monthEnd.getTime(); ws = new Date(ws.getTime() + 7 * 86400000)) {
+            for (let ws = new Date(firstWeek); ws.getTime() <= monthEnd.getTime(); ws = addDaysLocal(ws, 7)) {
                 weekStarts.push(new Date(ws));
             }
 
@@ -306,7 +316,7 @@ $cfg = loadConfig();
                     for (let dayIdx = 0; dayIdx < arr.length; dayIdx++) {
                         const occ = arr[dayIdx];
                         if (occ === null || occ === undefined) continue;
-                        const dayDate = new Date(ws.getTime() + dayIdx * 86400000);
+                        const dayDate = addDaysLocal(ws, dayIdx);
                         if (dayDate.getTime() < monthStart.getTime() || dayDate.getTime() > monthEnd.getTime()) continue;
                         // Nur zählen, wenn die buchende Person nicht der Hauptnutzer ist
                         if (String(occ) === mainId) continue;
@@ -375,7 +385,7 @@ $cfg = loadConfig();
                     for (let dayIdx = 0; dayIdx < arr.length; dayIdx++) {
                         const occ = arr[dayIdx];
                         if (occ === null || occ === undefined) continue;
-                        const dayDate = new Date(ws.getTime() + dayIdx * 86400000);
+                        const dayDate = addDaysLocal(ws, dayIdx);
                         if (dayDate.getTime() < monthStart.getTime() || dayDate.getTime() > monthEnd.getTime()) continue;
                         if (String(occ) === mainId) continue;
                         if (!pairCounts[String(occ)]) pairCounts[String(occ)] = {};
@@ -437,11 +447,11 @@ $cfg = loadConfig();
 
     // ── Wochen-Navigation ────────────────────────────────────────────────────
     document.getElementById('stats-week-prev').addEventListener('click', () => {
-        weekStart = new Date(weekStart.getTime() - 7 * 86400000);
+        weekStart = addDaysLocal(weekStart, -7);
         renderStats();
     });
     document.getElementById('stats-week-next').addEventListener('click', () => {
-        weekStart = new Date(weekStart.getTime() + 7 * 86400000);
+        weekStart = addDaysLocal(weekStart, 7);
         renderStats();
     });
 

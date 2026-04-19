@@ -126,14 +126,22 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
 
     <script>
         // Initial data from server (fallback) — compute weekStart in browser local timezone
-        // compute local Monday midnight for today so week calculation uses browser tz
-        const now_local = new Date();
-        const date_local = new Date(now_local.getFullYear(), now_local.getMonth(), now_local.getDate());
-        const day_local = date_local.getDay() || 7; // Sunday -> 7
-        const diff_local = day_local - 1;
-        const monday_local = new Date(date_local.getTime() - diff_local * 24*3600*1000);
-        monday_local.setHours(0,0,0,0);
-        const initialWeekStart = monday_local.getTime(); // ms
+        function getMondayStartMs(inputDate) {
+            const date = new Date(inputDate.getFullYear(), inputDate.getMonth(), inputDate.getDate());
+            const day = date.getDay() || 7; // Sunday -> 7
+            date.setDate(date.getDate() - (day - 1));
+            date.setHours(0,0,0,0);
+            return date.getTime();
+        }
+
+        function shiftWeekStart(baseWeekStartMs, weekDelta) {
+            const date = new Date(baseWeekStartMs);
+            const shifted = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            shifted.setDate(shifted.getDate() + weekDelta * 7);
+            return getMondayStartMs(shifted);
+        }
+
+        const initialWeekStart = getMondayStartMs(new Date()); // ms
         const parkings = <?= json_encode($resources, JSON_UNESCAPED_UNICODE) ?>;
         const users = <?= json_encode($users, JSON_UNESCAPED_UNICODE) ?>;
         const costPerBooking = <?= json_encode($costPerBooking) ?>;
@@ -169,9 +177,10 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
         // Week state: monday timestamp in ms
         // Wenn ?ws= in der URL gesetzt, diese KW laden; sonst aktuelle Woche
         const _wsParam = new URLSearchParams(window.location.search).get('ws');
-        let weekStart = (_wsParam && /^\d+$/.test(_wsParam))
-            ? parseInt(_wsParam, 10) * 1000
-            : initialWeekStart;
+        const _weekBaseDate = (_wsParam && /^\d+$/.test(_wsParam))
+            ? new Date(parseInt(_wsParam, 10) * 1000)
+            : new Date();
+        let weekStart = getMondayStartMs(_weekBaseDate);
         // Timers for status messages (separate so quick/status don't interfere)
         let statusTimer = null;
         let quickStatusTimer = null;
@@ -189,9 +198,17 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
         }
 
         async function renderWeek() {
-            // compute 7 days
+            // Normalize to local Monday midnight to avoid DST-based week jumps
+            weekStart = getMondayStartMs(new Date(weekStart));
+
+            // compute 7 days using calendar dates (DST-safe)
+            const weekStartDate = new Date(weekStart);
             const days = [];
-            for (let i=0;i<7;i++){ days.push(new Date(weekStart + i*24*3600*1000)); }
+            for (let i=0;i<7;i++){
+                const d = new Date(weekStartDate.getFullYear(), weekStartDate.getMonth(), weekStartDate.getDate());
+                d.setDate(d.getDate() + i);
+                days.push(d);
+            }
 
             // compute display month(s)
             const months = [...new Set(days.map(d => d.toLocaleString('de-DE',{month:'long'})))];
@@ -504,12 +521,7 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
         }
 
         function getWeekStartMsForDate(d) {
-            const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-            const day = date.getDay() || 7; // Sunday -> 7
-            const diff = day - 1; // days since Monday
-            const monday = new Date(date.getTime() - diff * 24*3600*1000);
-            monday.setHours(0,0,0,0);
-            return monday.getTime();
+            return getMondayStartMs(d);
         }
 
         async function fetchBookingsForWeek(weekStartMs) {
@@ -697,8 +709,8 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
             }
         }
 
-        document.getElementById('week-prev').addEventListener('click', function(){ weekStart -= 7*24*3600*1000; renderWeek(); });
-        document.getElementById('week-next').addEventListener('click', function(){ weekStart += 7*24*3600*1000; renderWeek(); });
+        document.getElementById('week-prev').addEventListener('click', function(){ weekStart = shiftWeekStart(weekStart, -1); renderWeek(); });
+        document.getElementById('week-next').addEventListener('click', function(){ weekStart = shiftWeekStart(weekStart, 1); renderWeek(); });
 
         // initial render
         renderWeek();
