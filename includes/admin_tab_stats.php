@@ -52,6 +52,16 @@ $cfg = loadConfig();
     let weekStart = getMondayStartDate(new Date());
 
     function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+    function toDateYmdLocal(d) {
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+    function isResourceBookableInMonth(resource, monthStartYmd, monthEndYmd) {
+        const from = (resource && typeof resource.bookable_from === 'string') ? resource.bookable_from : '';
+        const to   = (resource && typeof resource.bookable_to === 'string')   ? resource.bookable_to   : '';
+        if (from && from > monthEndYmd) return false;
+        if (to && to < monthStartYmd) return false;
+        return true;
+    }
 
     function getKW(d) {
         const utc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -288,6 +298,8 @@ $cfg = loadConfig();
             const monthLabel = monthDate.toLocaleString('de-DE', { month: 'long', year: 'numeric' });
             const monthStart = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
             const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
+            const monthStartYmd = toDateYmdLocal(monthStart);
+            const monthEndYmd = toDateYmdLocal(monthEnd);
 
             // Ermittle den Montag der Woche, die den 1. umfasst
             let firstWeek = getMondayStartDate(monthStart);
@@ -366,7 +378,10 @@ $cfg = loadConfig();
             // Mappe Parkplätze pro Hauptnutzer
             const parkNamesByMain = {};
             mainIds.forEach(id => {
-                parkNamesByMain[id] = parkings.filter(p => String(p.main_user) === id).map(p => p.name || '').join(', ');
+                parkNamesByMain[id] = parkings
+                    .filter(p => String(p.main_user) === id && isResourceBookableInMonth(p, monthStartYmd, monthEndYmd))
+                    .map(p => p.name || '')
+                    .join(', ');
             });
 
             // Initialisiere Paar-Zähler (wer schuldet wem)

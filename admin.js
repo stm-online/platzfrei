@@ -108,6 +108,8 @@ function startResourceEdit(resourceId) {
     const mainUserInput = document.getElementById('resource-main-user-input-' + resourceId);
     const barrierInput  = document.getElementById('resource-barrier-input-' + resourceId);
     const echargeInput  = document.getElementById('resource-echarge-input-' + resourceId);
+    const bookableFromInput = document.getElementById('resource-bookable-from-input-' + resourceId);
+    const bookableToInput   = document.getElementById('resource-bookable-to-input-' + resourceId);
     if (!nameInput) return;
 
     // Originalwerte sichern
@@ -115,8 +117,10 @@ function startResourceEdit(resourceId) {
     if (mainUserInput) mainUserInput.dataset.original = mainUserInput.value;
     if (barrierInput)  barrierInput.dataset.original  = barrierInput.checked ? '1' : '0';
     if (echargeInput)  echargeInput.dataset.original  = echargeInput.checked ? '1' : '0';
+    if (bookableFromInput) bookableFromInput.dataset.original = bookableFromInput.value;
+    if (bookableToInput)   bookableToInput.dataset.original   = bookableToInput.value;
 
-    [nameInput, mainUserInput, barrierInput, echargeInput].forEach(el => el?.removeAttribute('disabled'));
+    [nameInput, mainUserInput, barrierInput, echargeInput, bookableFromInput, bookableToInput].forEach(el => el?.removeAttribute('disabled'));
     nameInput.focus();
 
     const onKey = e => {
@@ -140,6 +144,8 @@ function cancelResourceEdit(resourceId) {
     restore('resource-main-user-input-' + resourceId, false);
     restore('resource-barrier-input-' + resourceId, true);
     restore('resource-echarge-input-' + resourceId, true);
+    restore('resource-bookable-from-input-' + resourceId, false);
+    restore('resource-bookable-to-input-' + resourceId, false);
     _toggleResourceButtons(resourceId, 'cancel');
 }
 
@@ -148,6 +154,8 @@ async function saveResourceEdit(resourceId) {
     const mainUserEl   = document.getElementById('resource-main-user-input-' + resourceId);
     const barrierEl    = document.getElementById('resource-barrier-input-' + resourceId);
     const echargeEl    = document.getElementById('resource-echarge-input-' + resourceId);
+    const bookableFromEl = document.getElementById('resource-bookable-from-input-' + resourceId);
+    const bookableToEl   = document.getElementById('resource-bookable-to-input-' + resourceId);
     const statusId     = 'resource-status-' + resourceId;
 
     const newName = nameInput?.value.trim() ?? '';
@@ -160,6 +168,8 @@ async function saveResourceEdit(resourceId) {
     if (mainUserEl) fd.append('main_user',    mainUserEl.value);
     if (barrierEl)  fd.append('barrier_free', barrierEl.checked  ? '1' : '0');
     if (echargeEl)  fd.append('e_charging',   echargeEl.checked  ? '1' : '0');
+    if (bookableFromEl) fd.append('bookable_from', bookableFromEl.value);
+    if (bookableToEl)   fd.append('bookable_to',   bookableToEl.value);
 
     try {
         const data = await apiPost(fd);
@@ -170,7 +180,15 @@ async function saveResourceEdit(resourceId) {
             if (mainUserEl)  { mainUserEl.value  = data.resource?.main_user  ?? mainUserEl.value ?? ''; mainUserEl.dataset.original = mainUserEl.value; }
             if (barrierEl)   { barrierEl.checked = !!data.resource?.barrier_free;           barrierEl.dataset.original  = barrierEl.checked ? '1' : '0'; }
             if (echargeEl)   { echargeEl.checked = !!data.resource?.e_charging;             echargeEl.dataset.original  = echargeEl.checked ? '1' : '0'; }
-            [nameInput, mainUserEl, barrierEl, echargeEl].forEach(el => el?.setAttribute('disabled', 'disabled'));
+            if (bookableFromEl) {
+                bookableFromEl.value = data.resource?.bookable_from ?? '';
+                bookableFromEl.dataset.original = bookableFromEl.value;
+            }
+            if (bookableToEl) {
+                bookableToEl.value = data.resource?.bookable_to ?? '';
+                bookableToEl.dataset.original = bookableToEl.value;
+            }
+            [nameInput, mainUserEl, barrierEl, echargeEl, bookableFromEl, bookableToEl].forEach(el => el?.setAttribute('disabled', 'disabled'));
             _toggleResourceButtons(resourceId, 'cancel');
         } else {
             adminShowStatus(statusId, data.message || 'Fehler beim Speichern', 'error');

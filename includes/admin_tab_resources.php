@@ -14,6 +14,14 @@
                     <input class="text-input-big" type="text" name="name" placeholder="Name (z.B. P1)" required>
                 </div>
                 <div class="row">
+                    <div class="label">Buchbar ab</div>
+                    <input class="text-input-big" type="date" name="bookable_from">
+                </div>
+                <div class="row">
+                    <div class="label">Buchbar bis</div>
+                    <input class="text-input-big" type="date" name="bookable_to">
+                </div>
+                <div class="row">
                     <div class="label">Hauptnutzer</div>
                     <select class="text-input-big" name="main_user">
                         <option value="">-</option>
@@ -57,6 +65,14 @@
                         <div class="row">
                             <div>Name</div>
                             <input class="text-input-bold" id="resource-name-input-<?= htmlspecialchars($resource['id'], ENT_QUOTES) ?>" value="<?= htmlspecialchars($resource['name'], ENT_QUOTES) ?>" disabled>
+                        </div>
+                        <div class="row">
+                            <div>Buchbar ab</div>
+                            <input class="text-input" type="date" id="resource-bookable-from-input-<?= htmlspecialchars($resource['id'], ENT_QUOTES) ?>" value="<?= htmlspecialchars((string)($resource['bookable_from'] ?? ''), ENT_QUOTES) ?>" disabled>
+                        </div>
+                        <div class="row">
+                            <div>Buchbar bis</div>
+                            <input class="text-input" type="date" id="resource-bookable-to-input-<?= htmlspecialchars($resource['id'], ENT_QUOTES) ?>" value="<?= htmlspecialchars((string)($resource['bookable_to'] ?? ''), ENT_QUOTES) ?>" disabled>
                         </div>
                         <div class="row">
                             <div>Hauptnutzer</div>

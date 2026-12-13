@@ -1,16 +1,19 @@
 # PlatzFrei - Parkplatz-Sharing
 
-Eine mobile-optimierte PHP-Webanwendung zur Verwaltung von Parkplätzen und einfachen Reservierungen (nur JSON-Speicher).
+Eine mobile-optimierte PHP-Webanwendung zur Verwaltung von Parkplätzen und einfachen Reservierungen
 
 ## Features
 
-- ✅ Einfache Kilometer-Eingabe für Start und Ende von Fahrten
-- ✅ Individuelle Links für jedes Familienmitglied
-- ✅ Automatische Zuordnung zum passenden Auto basierend auf KM-Stand
-- ✅ Berechnung gefahrener Kilometer
-- ✅ Admin-Panel zum Verwalten von Autos und Benutzern
-- ✅ Statistiken und Fahrthistorie pro Auto
-- ✅ Mobile-optimiert / Progressive Web App
+- ✅ Pflege der Parkplätze und Hauptnutzer über Admin Oberfläche
+- ✅ Buchungszeiträume sowie Eigenschaften wie Barrierefreiheit und E-Ladestation pro Parkplatz festlegen
+- ✅ Einfacher Login über persönliche Buchungslinks – ohne Passwort
+- ✅ Parkplätze tageweise buchen und eigene Buchungen stornieren
+- ✅ Hauptnutzer können ihren Stammparkplatz zurückfordern; andere Nutzer werden bei Verfügbarkeit automatisch umgebucht
+- ✅ E-Mail-Information bei einer Umbuchung oder Stornierung, sofern der E-Mail-Versand aktiviert und eine Adresse hinterlegt ist
+- ✅ Wochenübersicht und Statistiken zu Belegung und Parkplatznutzung
+- ✅ Monatliche Berechnung der Zahlungen anhand der konfigurierten Kosten pro Buchung
+- ✅ Admin-Bereich zur Verwaltung von Parkplätzen, Nutzern und Einstellungen
+- ✅ Mobile-optimierte Web-App
 
 ## Installation
 

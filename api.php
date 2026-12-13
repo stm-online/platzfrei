@@ -13,6 +13,37 @@ if (in_array($action, $adminActions, true) && !checkAdmin()) {
     exit;
 }
 
+function normalizeBookableDate(?string $rawValue) {
+    if ($rawValue === null) return null;
+    $value = trim($rawValue);
+    if ($value === '') return null;
+    $tz = new DateTimeZone(date_default_timezone_get());
+    $dt = DateTime::createFromFormat('Y-m-d', $value, $tz);
+    $errors = DateTime::getLastErrors();
+    $hasErrors = is_array($errors) && (($errors['warning_count'] ?? 0) > 0 || ($errors['error_count'] ?? 0) > 0);
+    if (!$dt || $hasErrors || $dt->format('Y-m-d') !== $value) return false;
+    return $value;
+}
+
+function resourceIsBookableOnDate(array $resource, string $dateYmd): bool {
+    $from = isset($resource['bookable_from']) ? trim((string)$resource['bookable_from']) : '';
+    $to   = isset($resource['bookable_to'])   ? trim((string)$resource['bookable_to'])   : '';
+    if ($from !== '' && $dateYmd < $from) return false;
+    if ($to !== '' && $dateYmd > $to) return false;
+    return true;
+}
+
+function getEffectiveSlotOccupant($rawValue, array $resource): ?string {
+    if ($rawValue === '') return null; // explizit freigegeben
+    if ($rawValue === null) {
+        if (isset($resource['main_user']) && $resource['main_user'] !== null && strval($resource['main_user']) !== '') {
+            return strval($resource['main_user']); // implizit durch Hauptnutzer vorbelegt
+        }
+        return null;
+    }
+    return strval($rawValue);
+}
+
 // Admin-Buchungsabruf (kein Token nötig)
 if ($action === 'get_bookings_admin') {
     $weekStart = isset($_POST['weekStart']) ? (int)$_POST['weekStart'] : null;
@@ -40,8 +71,17 @@ if ($action === 'get_bookings_admin') {
 
 if ($action === 'add_resource') {
     $name = $_POST['name'] ?? '';
+    $bookableFrom = normalizeBookableDate(isset($_POST['bookable_from']) ? (string)$_POST['bookable_from'] : null);
+    $bookableTo   = normalizeBookableDate(isset($_POST['bookable_to']) ? (string)$_POST['bookable_to'] : null);
 
     $resources = loadJSON(RESOURCES_FILE);
+
+    if ($bookableFrom === false || $bookableTo === false) {
+        echo json_encode(['success' => false, 'message' => 'Ungültiges Datumsformat']); exit;
+    }
+    if ($bookableFrom !== null && $bookableTo !== null && $bookableFrom > $bookableTo) {
+        echo json_encode(['success' => false, 'message' => 'Buchbar-ab darf nicht nach Buchbar-bis liegen']); exit;
+    }
     
     // generate a compact base36 timestamp id (milliseconds)
     $newId = strtolower(base_convert((int)round(microtime(true) * 1000), 10, 36));
@@ -55,6 +95,8 @@ if ($action === 'add_resource') {
     }
     $newResource['barrier_free'] = isset($_POST['barrier_free']) && $_POST['barrier_free'] === '1' ? true : false;
     $newResource['e_charging']   = isset($_POST['e_charging'])   && $_POST['e_charging']   === '1' ? true : false;
+    if ($bookableFrom !== null) $newResource['bookable_from'] = $bookableFrom;
+    if ($bookableTo !== null)   $newResource['bookable_to'] = $bookableTo;
 
     $resources[] = $newResource;
     saveJSON(RESOURCES_FILE, $resources);
@@ -86,9 +128,15 @@ if ($action === 'edit_resource') {
     $rawMainUser = isset($_POST['main_user'])    ? trim((string)$_POST['main_user'])    : null;
     $rawBarrier  = isset($_POST['barrier_free']) ? trim((string)$_POST['barrier_free']) : null;
     $rawECharge  = isset($_POST['e_charging'])   ? trim((string)$_POST['e_charging'])   : null;
+    $rawBookableFrom = isset($_POST['bookable_from']) ? (string)$_POST['bookable_from'] : null;
+    $rawBookableTo   = isset($_POST['bookable_to'])   ? (string)$_POST['bookable_to']   : null;
+    $bookableFrom = normalizeBookableDate($rawBookableFrom);
+    $bookableTo   = normalizeBookableDate($rawBookableTo);
 
     if ($resourceId === '') { echo json_encode(['success' => false, 'message' => 'Ungültige Ressource-ID']); exit; }
     if ($name === '')       { echo json_encode(['success' => false, 'message' => 'Name darf nicht leer sein']); exit; }
+    if ($bookableFrom === false || $bookableTo === false) { echo json_encode(['success' => false, 'message' => 'Ungültiges Datumsformat']); exit; }
+    if ($bookableFrom !== null && $bookableTo !== null && $bookableFrom > $bookableTo) { echo json_encode(['success' => false, 'message' => 'Buchbar-ab darf nicht nach Buchbar-bis liegen']); exit; }
 
     $resources = loadJSON(RESOURCES_FILE);
     $found = false;
@@ -98,6 +146,14 @@ if ($action === 'edit_resource') {
         if ($rawMainUser !== null) $resources[$i]['main_user']   = $rawMainUser === '' ? null : $rawMainUser;
         if ($rawBarrier  !== null) $resources[$i]['barrier_free'] = ($rawBarrier === '1' || $rawBarrier === 'true');
         if ($rawECharge  !== null) $resources[$i]['e_charging']   = ($rawECharge === '1' || $rawECharge === 'true');
+        if ($rawBookableFrom !== null) {
+            if ($bookableFrom === null) unset($resources[$i]['bookable_from']);
+            else $resources[$i]['bookable_from'] = $bookableFrom;
+        }
+        if ($rawBookableTo !== null) {
+            if ($bookableTo === null) unset($resources[$i]['bookable_to']);
+            else $resources[$i]['bookable_to'] = $bookableTo;
+        }
         $found = true;
         $updatedResource = $resources[$i];
         break;
@@ -306,6 +362,18 @@ if ($action === 'get_bookings') {
         }
     }
 
+    $resourcesById = [];
+    foreach ($resources as $r) {
+        $resourcesById[strval($r['id'])] = $r;
+    }
+    foreach ($bookings as $pid => $arr) {
+        $resource = $resourcesById[strval($pid)] ?? ['id' => $pid];
+        for ($i = 0; $i < 7; $i++) {
+            $raw = $arr[$i] ?? null;
+            $bookings[$pid][$i] = getEffectiveSlotOccupant($raw, $resource);
+        }
+    }
+
     echo json_encode(['success' => true, 'bookings' => $bookings]);
     exit;
 }
@@ -340,7 +408,7 @@ if ($action === 'set_booking') {
 
     // server-side booking horizon validation: disallow creating bookings in the past
     // or beyond configured horizon. Removals are exempt.
-//    if (!$remove) {
+    if (!$remove) {
         $cfg = loadConfig();
         // Zeitzonenkorrektes Datum ermitteln: weekStart kommt vom Browser als lokale
         // Mitternacht in ms → Sekunden → entspricht z.B. 23:00 UTC für CET-Zone.
@@ -354,6 +422,7 @@ if ($action === 'set_booking') {
         $diffDays = intval(($dayStart - $today) / 86400);
         $isMain = isset($resource['main_user']) && strval($resource['main_user']) === strval($userId);
         $maxDays = $isMain ? (int)($cfg['buchbarkeit_hauptnutzer'] ?? 0) : (int)($cfg['buchbarkeit_nebennutzer'] ?? 0);
+        $bookingDateYmd = $dtDay->format('Y-m-d');
         if ($diffDays < 0) {
             $msg = 'Datum liegt in der Vergangenheit.';
             echo json_encode([
@@ -368,7 +437,10 @@ if ($action === 'set_booking') {
         if ($diffDays > $maxDays) {
             echo json_encode(['success' => false, 'message' => 'Buchung liegt zu weit in der Zukunft']); exit;
         }
- //   }
+        if (!resourceIsBookableOnDate($resource, $bookingDateYmd)) {
+            echo json_encode(['success' => false, 'message' => 'Parkplatz ist an diesem Datum nicht buchbar']); exit;
+        }
+    }
 
     // Buchungsdatei öffnen und exklusiv sperren
     $file   = getBookingFilePath($weekStart);
@@ -378,32 +450,69 @@ if ($action === 'set_booking') {
     $data = $locked['data'];
 
     if ($remove) {
-        // only allow removing if the slot is currently booked by this user
-        if (isset($data[$parkId][$dayIdx]) && $data[$parkId][$dayIdx] == $userId) {
-            $data[$parkId][$dayIdx] = null;
-            ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)); fflush($fp); flock($fp, LOCK_UN); fclose($fp);
-            echo json_encode(['success' => true, 'message' => 'Reservierung entfernt']); exit;
-        } else {
+        $rawValue = $data[$parkId][$dayIdx] ?? null;
+        $effectiveOccupant = getEffectiveSlotOccupant($rawValue, $resource);
+        if (strval($effectiveOccupant ?? '') !== strval($userId)) {
             flock($fp, LOCK_UN); fclose($fp);
             echo json_encode(['success' => false, 'message' => 'Keine Reservierung zum Entfernen gefunden']); exit;
         }
+
+        $releasedForOthers = false;
+        $isOwnMainParking = isset($resource['main_user']) && strval($resource['main_user']) === strval($userId);
+        $isManagedByAnyMainUser = isset($resource['main_user']) && strval($resource['main_user']) !== '';
+        $isBookingByNonMainOnManagedParking = $isManagedByAnyMainUser && !$isOwnMainParking;
+        if ($rawValue === null && $isOwnMainParking) {
+            // implizite Stammplatz-Belegung in "freigegeben" umwandeln
+            $data[$parkId][$dayIdx] = '';
+            $releasedForOthers = true;
+        } elseif ($isBookingByNonMainOnManagedParking) {
+            // Mitnutzer gibt einen freigegebenen Stammplatz wieder frei:
+            // Platz bleibt explizit freigegeben und fällt nicht auf "vom Hauptnutzer belegt" zurück.
+            $data[$parkId][$dayIdx] = '';
+            $releasedForOthers = true;
+        } else {
+            $data[$parkId][$dayIdx] = null;
+        }
+
+        ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)); fflush($fp); flock($fp, LOCK_UN); fclose($fp);
+        echo json_encode([
+            'success' => true,
+            'message' => $releasedForOthers ? 'Für andere freigegeben' : 'Reservierung entfernt',
+            'released_for_others' => $releasedForOthers
+        ]);
+        exit;
     }
 
     // Check if desired slot is free (or already owned by this user)
-    if (isset($data[$parkId][$dayIdx]) && $data[$parkId][$dayIdx] !== null && $data[$parkId][$dayIdx] != $userId) {
+    $targetRawValue = $data[$parkId][$dayIdx] ?? null;
+    $targetEffectiveOccupant = getEffectiveSlotOccupant($targetRawValue, $resource);
+    if ($targetEffectiveOccupant !== null && strval($targetEffectiveOccupant) !== strval($userId)) {
         flock($fp, LOCK_UN); fclose($fp);
         echo json_encode(['success' => false, 'message' => 'Parkplatz bereits belegt']); exit;
     }
 
-    // Remove any previous booking by this user on the same day
-    foreach ($data as $pid => $arr) {
-        if (isset($arr[$dayIdx]) && $arr[$dayIdx] == $userId) {
+    // Remove any previous booking by this user on the same day (inkl. implizitem Stammplatz)
+    foreach ($resources as $r) {
+        $pid = strval($r['id']);
+        if ($pid === strval($parkId)) continue;
+        $raw = $data[$pid][$dayIdx] ?? null;
+        $effective = getEffectiveSlotOccupant($raw, $r);
+        if (strval($effective ?? '') !== strval($userId)) continue;
+
+        if ($raw !== null && $raw !== '' && strval($raw) === strval($userId)) {
             $data[$pid][$dayIdx] = null;
+            continue;
+        }
+        if ($raw === null && isset($r['main_user']) && strval($r['main_user']) === strval($userId)) {
+            $data[$pid][$dayIdx] = '';
         }
     }
 
     // Set booking
-    $data[$parkId][$dayIdx] = $userId;
+    $isOwnMainParking = isset($resource['main_user']) && strval($resource['main_user']) === strval($userId);
+    // Eigener Stammplatz wird als implizite Belegung gespeichert (null),
+    // nicht als expliziter User-Eintrag.
+    $data[$parkId][$dayIdx] = $isOwnMainParking ? null : $userId;
 
     // write back
     ftruncate($fp, 0); rewind($fp); fwrite($fp, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)); fflush($fp); flock($fp, LOCK_UN); fclose($fp);
@@ -457,7 +566,7 @@ if ($action === 'reclaim_booking') {
     $fp   = $locked['fp'];
     $data = $locked['data'];
 
-    $squatter = $data[$parkId][$dayIdx] ?? null;
+    $squatter = getEffectiveSlotOccupant($data[$parkId][$dayIdx] ?? null, $resource);
     if ($squatter === null) {
         flock($fp, LOCK_UN); fclose($fp);
         echo json_encode(['success' => false, 'message' => 'Parkplatz ist bereits frei']); exit;
@@ -485,7 +594,7 @@ if ($action === 'reclaim_booking') {
     foreach ($resources as $r) {
         if (strval($r['id']) === strval($parkId)) continue;
         $k = strval($r['id']);
-        $slotOccupant = $data[$k][$dayIdx] ?? null;
+        $slotOccupant = getEffectiveSlotOccupant($data[$k][$dayIdx] ?? null, $r);
         if ($slotOccupant === null || strval($slotOccupant) === strval($userId)) {
             $freePark = $r;
             break;

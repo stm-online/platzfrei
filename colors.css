@@ -1,13 +1,18 @@
-/* Theme variables (moved out of styles_v1.css for easy theming)
-   Create alternate files like colors-dark.css and swap the linked/imported file. */
 :root {
+
+    /* bg-color Production */
+    --bg-color: #FFFFFF;
+
+    /* bg-color Test */
+    /* --bg-color: #F9DFDF; */
+
     --primary-color: #303649;
     --primary-hover: #17202a;
     --success-color: #01ABA3;
     --important-color: #d97706;
     --danger-color: #e23c0a;
     --accent-color: #ACBAC4;
-    --bg-color: #FFFFFF;
+
     
     --background-card: #E9E9E9;
     --background-surface: var(--bg-color);

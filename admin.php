@@ -40,7 +40,6 @@ if (!checkAdmin()) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Admin Login</title>
         <link rel="stylesheet" href="styles_v001.css">
-        <link rel="stylesheet" href="env_v001.css">
         <link rel="icon" type="image/png" sizes="192x192" href="android-icon.png">
         <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     </head>
@@ -96,6 +95,7 @@ if ($activeTab === 'resources') {
     $users     = loadJSON(USERS_FILE);
     usort($users, fn($a, $b) => strcasecmp($a['name'] ?? '', $b['name'] ?? ''));
     $resources = loadJSON(RESOURCES_FILE);
+    usort($resources, fn($a, $b) => strcasecmp($a['name'] ?? '', $b['name'] ?? ''));
 } elseif ($activeTab === 'users') {
     $users = loadJSON(USERS_FILE);
     usort($users, fn($a, $b) => strcasecmp($a['name'] ?? '', $b['name'] ?? ''));
@@ -121,7 +121,6 @@ $statusTimeout = (int)((!empty($config) ? $config : loadConfig())['status_messag
     <title>PlatzFrei - Admin</title>
     <script>window.STATUS_TIMEOUT = <?= $statusTimeout ?>;</script>
     <link rel="stylesheet" href="styles_v001.css">
-    <link rel="stylesheet" href="env_v001.css">
     <link rel="icon" type="image/png" sizes="192x192" href="android-icon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 </head>

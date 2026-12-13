@@ -81,7 +81,6 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>PlatzFrei - <?= htmlspecialchars($currentUser['name']) ?></title>
     <link rel="stylesheet" href="styles_v001.css">
-    <link rel="stylesheet" href="env_v001.css">
     <link rel="icon" type="image/png" sizes="192x192" href="android-icon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 </head>
@@ -155,6 +154,17 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
 
         // Helpers
         function pad2(n){ return (n<10? '0'+n : ''+n); }
+        function toDateYmdLocal(d) {
+            return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+        }
+        function isResourceBookableOnDate(resource, dateObj) {
+            const dateYmd = toDateYmdLocal(dateObj);
+            const from = (resource && typeof resource.bookable_from === 'string') ? resource.bookable_from : '';
+            const to = (resource && typeof resource.bookable_to === 'string') ? resource.bookable_to : '';
+            if (from && dateYmd < from) return false;
+            if (to && dateYmd > to) return false;
+            return true;
+        }
 
         // Flash-Mechanismus: Nachricht in sessionStorage ablegen, dann sofort weiterleiten.
         // Nach dem Laden wird die Nachricht ausgelesen und im #book-status angezeigt.
@@ -209,6 +219,7 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 d.setDate(d.getDate() + i);
                 days.push(d);
             }
+            const visibleParkings = parkings.filter(p => days.some(d => isResourceBookableOnDate(p, d)));
 
             // compute display month(s)
             const months = [...new Set(days.map(d => d.toLocaleString('de-DE',{month:'long'})))];
@@ -225,13 +236,13 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
 
             // Auslastung berechnen: gebuchte Plätze alle 7 Tage / verfügbare Plätze Mo–Fr (×5)
             let bookedSlots = 0;
-            for (const p of parkings) {
+            for (const p of visibleParkings) {
                 const pid = String(p.id);
                 for (let i = 0; i < 7; i++) {
                     if (bookings[pid] && bookings[pid][i] !== null && bookings[pid][i] !== undefined) bookedSlots++;
                 }
             }
-            const totalSlots = parkings.length * 5;
+            const totalSlots = visibleParkings.length * 5;
             const auslastung = totalSlots > 0 ? Math.round(bookedSlots / totalSlots * 100) : 0;
 
             // build thead
@@ -258,14 +269,10 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 dateTr.appendChild(td);
             }
             tbody.appendChild(dateTr);
-            // find main parking for current user
-            let mainParking = null;
-            for (let p of parkings) {
-                if (p.main_user !== undefined && p.main_user !== null && String(p.main_user) === String(currentUserId)) { mainParking = p; break; }
-            }
-
-            // prepare list of other parkings sorted by name
-            const others = parkings.filter(p => !mainParking || String(p.id) !== String(mainParking.id)).sort((a,b) => (''+(a.name||'')).localeCompare((''+(b.name||''))));
+            // parkings in Anzeige strikt alphabetisch
+            const sortedParkings = visibleParkings
+                .slice()
+                .sort((a,b) => (''+(a.name||'')).localeCompare((''+(b.name||''))));
 
             // Kürzel des aktuellen Nutzers für eigene Buchungen
             const myUser = users.find(u => String(u.id) === String(currentUserId));
@@ -307,7 +314,9 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                     const today = new Date(); today.setHours(0,0,0,0);
                     const diffDays = Math.floor((d.getTime() - today.getTime()) / (24*3600*1000));
                     const allowedDays = isMain ? Number(buchbarkeitHauptnutzer) : Number(buchbarkeitNebennutzer);
-                    const blocked = (diffDays < 0) || (diffDays > allowedDays);
+                    const blockedByHorizon = (diffDays < 0) || (diffDays > allowedDays);
+                    const blockedByResourceRange = !isResourceBookableOnDate(p, d);
+                    const blocked = blockedByHorizon || blockedByResourceRange;
 
                     if (slotOccupied) {
                         if (String(occupier) === String(currentUserId)) {
@@ -353,10 +362,10 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 tbody.appendChild(tr);
             };
 
-            if (mainParking) {
-                renderParkingRow(mainParking, true);
-            }
-            others.forEach(p => renderParkingRow(p, false));
+            sortedParkings.forEach(p => {
+                const isMain = p.main_user !== undefined && p.main_user !== null && String(p.main_user) === String(currentUserId);
+                renderParkingRow(p, isMain);
+            });
 
             // Aktualisiere Kosten-Übersicht für die Woche
             updateCosts(bookings, days);
@@ -555,14 +564,14 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
             for (const p of parkings) { if (p.main_user !== undefined && p.main_user !== null && String(p.main_user) === String(currentUserId)) { main = p; break; } }
             if (main) {
                 const occ = bookings[String(main.id)] && (bookings[String(main.id)][dayIdx] !== null);
-                if (!occ) return main;
+                if (!occ && isResourceBookableOnDate(main, date)) return main;
             }
 
             // collect free parkings
             const free = [];
             for (const p of parkings) {
                 const occ = bookings[String(p.id)] && (bookings[String(p.id)][dayIdx] !== null);
-                if (!occ) free.push(p);
+                if (!occ && isResourceBookableOnDate(p, date)) free.push(p);
             }
             if (free.length === 0) return null;
             // pick random
@@ -668,7 +677,11 @@ $weekStart = strtotime('-' . (date('N', $now) - 1) . ' days', strtotime('today')
                 const jd = await resp.json();
                 if (jd && jd.success) {
                     if (removing) {
-                        bookFlashAndRedirect('Reservierung entfernt', 'success', weekStart);
+                        if (jd.released_for_others) {
+                            bookFlashAndRedirect('Parkplatz für andere Nutzer freigegeben', 'success', weekStart);
+                        } else {
+                            bookFlashAndRedirect('Reservierung entfernt', 'success', weekStart);
+                        }
                     } else {
                         bookFlashAndRedirect('Parkplatz ' + (jd.park_name || '') + ' reserviert', 'success', weekStart);
                     }
